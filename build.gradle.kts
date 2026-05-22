@@ -14,9 +14,12 @@ subprojects {
 
     dependencies {
         implementation("org.jspecify:jspecify:1.0.0")
+
+        compileOnly("org.projectlombok:lombok:1.18.46")
+        annotationProcessor("org.projectlombok:lombok:1.18.46")
     }
 
-    // Using Java 8 to keep this compatible with minecraft 1.8
+    // Using Java 8 to ensure compatibility with minecraft 1.8
     java {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8

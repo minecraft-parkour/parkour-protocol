@@ -1,8 +1,20 @@
-rootProject.name = "pkdata"
+rootProject.name = "parkour-protocol"
+
+pluginManagement {
+    repositories {
+        maven("https://maven.fabricmc.net/")
+        gradlePluginPortal()
+    }
+}
+
 
 include(
     "core",
     "server-common",
     "server-bukkit",
-    "server-minestom"
+    "server-minestom",
+    "client-common",
+
+    "demo-server",
+    "demo-client"
 )

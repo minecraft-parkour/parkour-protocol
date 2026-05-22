@@ -1,0 +1,82 @@
+package com.pkdata.server.bukkit;
+
+import com.pkdata.core.packet.ClientLoginPacket;
+import com.pkdata.core.Packet;
+import com.pkdata.core.ParkourProtocol;
+import com.pkdata.server.bukkit.event.ParkourPacketReceiveEvent;
+import com.pkdata.server.bukkit.event.ParkourPacketSendEvent;
+import com.pkdata.server.bukkit.handler.DefaultClientLoginHandler;
+import com.pkdata.server.bukkit.listener.ConnectionListener;
+import com.pkdata.server.common.AbstractServerParkourProtocolService;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.messaging.Messenger;
+
+import java.util.UUID;
+
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+public final class ParkourProtocolService extends AbstractServerParkourProtocolService<ParkourPlayer> {
+
+  private static final ParkourProtocolService INSTANCE = new ParkourProtocolService();
+
+  private JavaPlugin plugin;
+
+  public static void init(JavaPlugin plugin) {
+    INSTANCE.ensureNotInitialized();
+    INSTANCE.setup(plugin);
+  }
+
+  public static ParkourProtocolService get() {
+    INSTANCE.ensureInitialized();
+    return INSTANCE;
+  }
+
+  private void setup(JavaPlugin plugin) {
+    this.plugin = plugin;
+
+    plugin.getServer().getPluginManager().registerEvents(new ConnectionListener(this), plugin);
+
+    Messenger messenger = plugin.getServer().getMessenger();
+    messenger.registerIncomingPluginChannel(plugin, ParkourProtocol.MESSENGER_CHANNEL, this::handlePluginMessage);
+    messenger.registerOutgoingPluginChannel(plugin, ParkourProtocol.MESSENGER_CHANNEL);
+
+    this.registerHandler(ClientLoginPacket.class, new DefaultClientLoginHandler(this));
+
+    this.initialized = true;
+  }
+
+  @Override
+  public void sendPacket(UUID recipient, Packet packet) {
+    this.ensurePacketFlow(packet);
+
+    ParkourPlayer player = this.getPlayer(recipient);
+    if (player == null) {
+      return;
+    }
+
+    Player bukkitPlayer = player.getPlayerObject();
+    ParkourPacketSendEvent event = new ParkourPacketSendEvent(packet, bukkitPlayer);
+
+    Bukkit.getPluginManager().callEvent(event);
+    if (event.isCancelled()) {
+      return;
+    }
+
+    bukkitPlayer.sendPluginMessage(this.plugin, ParkourProtocol.MESSENGER_CHANNEL, this.protocol.serialize(packet));
+  }
+
+  private void handlePluginMessage(String channel, Player player, byte[] data) {
+    Packet packet = this.protocol.deserialize(data);
+    ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent(packet, player);
+
+    Bukkit.getPluginManager().callEvent(event);
+    if (event.isCancelled()) {
+      return;
+    }
+
+    this.handleIncoming(packet, player.getUniqueId());
+  }
+}
