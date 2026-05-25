@@ -1,4 +1,4 @@
-description = "Server-common module — platform-agnostic server abstractions"
+description = "Shared code across server platform implementations"
 
 dependencies {
     api(project(":core"))

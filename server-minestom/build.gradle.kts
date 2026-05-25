@@ -1,7 +1,8 @@
-description = "Server-minestom module — Minestom platform implementation"
+description = "Minestom platform implementation"
 
 plugins {
     id("java-library")
+    id("com.gradleup.shadow")
 }
 
 repositories {
@@ -10,7 +11,17 @@ repositories {
 
 dependencies {
     api(project(":server-common"))
+
+    // Provided by the runtime server, so we don't bundle it
     compileOnly("net.minestom:minestom:2026.05.17-1.21.11")
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("")
+}
+
+tasks.build {
+    dependsOn(tasks.shadowJar)
 }
 
 java {

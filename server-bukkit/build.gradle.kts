@@ -1,4 +1,8 @@
-description = "Server-bukkit module — Bukkit/Spigot/Paper platform implementation"
+description = "Bukkit/Spigot/Paper platform implementation"
+
+plugins {
+    id("com.gradleup.shadow")
+}
 
 repositories {
     maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
@@ -6,5 +10,21 @@ repositories {
 
 dependencies {
     api(project(":server-common"))
+
+    // Provided by the Bukkit/Spigot/Paper server, so we don't bundle it
     compileOnly("org.bukkit:bukkit:1.8.8-R0.1-SNAPSHOT")
+}
+
+tasks.processResources {
+    filesMatching("plugin.yml") {
+        expand("version" to version)
+    }
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("")
+}
+
+tasks.build {
+    dependsOn(tasks.shadowJar)
 }

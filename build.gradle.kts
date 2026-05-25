@@ -1,5 +1,6 @@
 plugins {
-    id("java")
+    id("java-library")
+    id("com.gradleup.shadow") version "9.4.1" apply false
 }
 
 subprojects {
@@ -13,8 +14,7 @@ subprojects {
     }
 
     dependencies {
-        implementation("org.jspecify:jspecify:1.0.0")
-
+        compileOnlyApi("org.jspecify:jspecify:1.0.0")
         compileOnly("org.projectlombok:lombok:1.18.46")
         annotationProcessor("org.projectlombok:lombok:1.18.46")
     }
