@@ -1,6 +1,6 @@
 package pw.rebux.demo.client;
 
-import com.pkdata.core.ParkourProtocol;
+import com.mcpk.protocol.core.ParkourProtocol;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;

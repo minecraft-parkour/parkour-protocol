@@ -1,0 +1,84 @@
+package com.mcpk.protocol.core;
+
+import com.mcpk.protocol.core.io.PacketReader;
+import com.mcpk.protocol.core.io.PacketWriter;
+import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.core.packet.ParkourJoinPacket;
+import lombok.RequiredArgsConstructor;
+
+import java.lang.reflect.Constructor;
+import java.util.*;
+
+/// Maintains the packet registry and handles serialization of outgoing packets
+/// and deserialization of incoming byte buffers into [Packet] instances.
+public final class ParkourProtocol {
+
+  /// Represents the plugin channel identifier for communication between the client and server.
+  public static final String MESSENGER_CHANNEL = "parkour:protocol";
+  /// This is intentionally separated from the library version.
+  /// A new library release does not necessarily require this value to change, as
+  /// long as the protocol itself remains compatible. This value should only be
+  /// increased when a protocol-level change makes compatibility checks necessary.
+  public static final int VERSION = 1;
+
+  private final Map<Integer, PacketRegistration<?>> byId = new HashMap<>();
+  private final Map<Class<? extends Packet>, PacketRegistration<?>> byClass = new HashMap<>();
+
+  ParkourProtocol() {
+    this.register(0, ClientLoginPacket.class, PacketFlow.C2S);
+    this.register(1, ParkourJoinPacket.class, PacketFlow.S2C);
+  }
+
+  /// Serializes a packet into a byte array ready for transmission.
+  /// Writes the packet's registered id as a varint, followed by the packet's own data.
+  /// @param packet the packet to serialize
+  /// @return the encoded byte array
+  public byte[] serialize(Packet packet) {
+    PacketWriter writer = new PacketWriter();
+    int id = this.byClass.get(packet.getClass()).id;
+    writer.writeVarInt(id);
+    packet.write(writer);
+    return writer.toByteArray();
+  }
+
+  /// Deserializes a packet from the given reader.
+  /// Reads the packet id as a varint, instantiates the corresponding registered
+  /// packet type, and populates it by reading the remaining bytes.
+  /// @param data the byte array to deserialize
+  /// @return the deserialized packet
+  public Packet deserialize(byte[] data) {
+    PacketReader reader = new PacketReader(data);
+    int id = reader.readVarInt();
+    Packet packet = this.byId.get(id).newInstance();
+    packet.read(reader);
+    return packet;
+  }
+
+  public PacketFlow getExpectedFlow(Class<? extends Packet> packetClass) {
+    return this.byClass.get(packetClass).flow;
+  }
+
+  private <P extends Packet> void register(int id, Class<P> packetClass, PacketFlow flow) {
+    PacketRegistration<P> registration = new PacketRegistration<>(id, packetClass, flow);
+    this.byId.put(id, registration);
+    this.byClass.put(packetClass, registration);
+  }
+
+  @RequiredArgsConstructor
+  private static class PacketRegistration<P extends Packet> {
+
+    private final int id;
+    private final Class<P> packetClass;
+    private final PacketFlow flow;
+
+    P newInstance() {
+      try {
+        Constructor<P> constructor = packetClass.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        return constructor.newInstance();
+      } catch (Exception e) {
+        throw new RuntimeException("Failed to instantiate packet " + packetClass.getSimpleName(), e);
+      }
+    }
+  }
+}

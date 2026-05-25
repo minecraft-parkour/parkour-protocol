@@ -5,7 +5,7 @@ plugins {
 subprojects {
     plugins.apply("java-library")
 
-    group = "com.pkdata"
+    group = "com.mcpk.protocol"
     version = "1.0.0-SNAPSHOT"
 
     repositories {

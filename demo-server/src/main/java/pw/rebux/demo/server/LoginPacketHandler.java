@@ -1,7 +1,7 @@
 package pw.rebux.demo.server;
 
-import com.pkdata.core.packet.ClientLoginPacket;
-import com.pkdata.server.common.PacketHandler;
+import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.server.common.PacketHandler;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;

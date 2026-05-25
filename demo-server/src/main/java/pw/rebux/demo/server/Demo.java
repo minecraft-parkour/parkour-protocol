@@ -1,7 +1,7 @@
 package pw.rebux.demo.server;
 
-import com.pkdata.core.packet.ClientLoginPacket;
-import com.pkdata.server.bukkit.ParkourProtocolService;
+import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.server.bukkit.ParkourProtocolService;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Objects;

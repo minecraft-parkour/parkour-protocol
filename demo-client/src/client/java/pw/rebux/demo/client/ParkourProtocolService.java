@@ -1,9 +1,9 @@
 package pw.rebux.demo.client;
 
-import com.pkdata.client.common.AbstractClientParkourProtocolService;
-import com.pkdata.core.ParkourProtocol;
-import com.pkdata.core.packet.ClientLoginPacket;
-import com.pkdata.core.Packet;
+import com.mcpk.protocol.client.common.AbstractClientParkourProtocolService;
+import com.mcpk.protocol.core.ParkourProtocol;
+import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.core.Packet;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 

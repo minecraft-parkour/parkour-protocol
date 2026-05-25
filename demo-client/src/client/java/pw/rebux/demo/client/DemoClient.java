@@ -1,6 +1,6 @@
 package pw.rebux.demo.client;
 
-import com.pkdata.core.packet.ParkourJoinPacket;
+import com.mcpk.protocol.core.packet.ParkourJoinPacket;
 import net.fabricmc.api.ClientModInitializer;
 
 public class DemoClient implements ClientModInitializer {

@@ -1,7 +1,7 @@
 package pw.rebux.demo.server;
 
-import com.pkdata.core.packet.ParkourJoinPacket;
-import com.pkdata.server.bukkit.ParkourProtocolService;
+import com.mcpk.protocol.core.packet.ParkourJoinPacket;
+import com.mcpk.protocol.server.bukkit.ParkourProtocolService;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;

@@ -1,4 +1,4 @@
 name: ParkourDataApi
 version: 1.0.0
 api-version: '1.13'
-main: com.pkdata.server.bukkit.ParkourDataPlugin
+main: com.mcpk.protocol.server.bukkit.ParkourDataPlugin
