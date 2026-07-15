@@ -18,7 +18,7 @@ public class DefaultClientLoginHandler implements PacketHandler<ClientLoginPacke
   public void handle(ClientLoginPacket packet, UUID sender) {
     ParkourPlayer player = new ParkourPlayer(
       MinecraftServer.getConnectionManager().getOnlinePlayerByUuid(sender),
-      packet.getProtocolVersion());
+      packet);
 
     this.service.onPlayerJoin(player);
   }

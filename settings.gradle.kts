@@ -7,13 +7,13 @@ pluginManagement {
     }
 }
 
-
 include(
     "core",
     "server-common",
     "server-bukkit",
     "server-minestom",
     "client-common",
+    "client-fabric",
 
     "demo-server",
     "demo-client"

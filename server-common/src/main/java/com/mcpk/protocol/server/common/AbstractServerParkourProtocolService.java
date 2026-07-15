@@ -13,14 +13,24 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   private final Map<Class<? extends Packet>, Set<PacketHandler<? extends Packet>>> handlers = new HashMap<>();
   private final Map<UUID, Player> players = new HashMap<>();
 
+  protected boolean initialized;
+
   protected AbstractServerParkourProtocolService() {
     super(Side.Server);
   }
 
-  /// Registers a handler for the given packet type.
-  /// Multiple handlers can be registered for the same packet type, and all will be invoked upon receipt.
-  /// @param packetClass the class of the packet to handle
-  /// @param handler     the handler to invoke when a packet of that type is received
+  protected void ensureInitialized() {
+    if (!this.initialized) {
+      throw new IllegalStateException("ParkourProtocolService is not initialized");
+    }
+  }
+
+  protected void ensureNotInitialized() {
+    if (this.initialized) {
+      throw new IllegalStateException("ParkourProtocolService is already initialized");
+    }
+  }
+
   public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
     handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
   }

@@ -22,7 +22,8 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   }
 
   protected void handleIncoming(Packet packet) {
-    Set<PacketHandler<?>> matching = this.handlers.get(packet.getClass());
+    Set<PacketHandler<? extends Packet>> matching =
+      this.handlers.getOrDefault(packet.getClass(), Collections.emptySet());
     matching.forEach(handler -> ((PacketHandler) handler).handle(packet));
   }
 

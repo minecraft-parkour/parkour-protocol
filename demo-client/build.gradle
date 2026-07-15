@@ -12,6 +12,10 @@ repositories {
   // Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
   // See https://docs.gradle.org/current/userguide/declaring_repositories.html
   // for more information about repositories.
+  maven {
+    name = "Terraformers"
+    url = "https://maven.terraformersmc.com/"
+  }
 }
 
 loom {
@@ -26,6 +30,11 @@ loom {
 
 }
 
+// Loom caches the remapped library mod jar keyed by its Maven coordinates. Since the
+// SNAPSHOT version never changes, local changes to client-fabric would otherwise not be
+// picked up here. Evict the cached copy so every build remaps the freshly built jar.
+delete rootProject.file(".gradle/loom-cache/remapped_mods/remapped/com/mcpk")
+
 dependencies {
   // To change the versions see the gradle.properties file
   minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -35,7 +44,17 @@ dependencies {
   // Fabric API. This is technically optional, but you probably want it anyway.
   modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-  implementation(project(":client-common"))
+  modImplementation("com.terraformersmc:modmenu:${project.modmenu_version}")
+
+  // The Parkour Protocol library mod. The default project artifact is the remapped
+  // (intermediary) mod jar, which Loom remaps into this project's mappings — the same
+  // way an external mod would consume the published artifact. The plain-Java protocol
+  // modules (core, client-common) are nested inside the mod jar, so transitive maven
+  // dependencies are excluded.
+  modImplementation(project(":client-fabric")) { transitive = false }
+  // Stand-in for the maven dependencies external consumers would resolve from the
+  // library's POM: the version-independent protocol types (core, client-common).
+  implementation project(":client-common")
 }
 
 processResources {
@@ -57,6 +76,7 @@ java {
   // If you remove this line, sources will not be generated.
   withSourcesJar()
 
+  toolchain.languageVersion = JavaLanguageVersion.of(21)
   sourceCompatibility = JavaVersion.VERSION_21
   targetCompatibility = JavaVersion.VERSION_21
 }

@@ -19,17 +19,10 @@
     "main": ["pw.rebux.demo.client.Demo"]
   },
 
-  "mixins": [
-    "demo.mixins.json"
-    ,{
-      "config": "demo.client.mixins.json",
-      "environment": "client"
-    }
-  ],
-
   "depends": {
     "fabricloader": ">=0.19.2",
     "fabric-api": "*",
-    "minecraft": "1.21.11"
+    "minecraft": "1.21.11",
+    "parkour-protocol": "*"
   }
 }

@@ -1,5 +1,6 @@
 package pw.rebux.demo.server;
 
+import com.mcpk.protocol.core.model.DoubleVec3;
 import com.mcpk.protocol.core.packet.ParkourJoinPacket;
 import com.mcpk.protocol.server.bukkit.ParkourProtocolService;
 import org.bukkit.command.Command;
@@ -17,11 +18,14 @@ public class JoinCommand implements CommandExecutor {
     @NonNull String label,
     @NonNull String @NonNull [] args
   ) {
-    if (!(sender instanceof Player)) return false;
+    if (!(sender instanceof Player player)) return false;
     if (args.length != 1) return false;
 
-    ParkourJoinPacket packet = new ParkourJoinPacket(args[0]);
-    ParkourProtocolService.get().sendPacket(((Player) sender).getUniqueId(), packet);
+    var location = player.getLocation();
+    var startPos = new DoubleVec3(location.getX(), location.getY(), location.getZ());
+    var packet = new ParkourJoinPacket(args[0], startPos);
+
+    ParkourProtocolService.get().sendPacket(player.getUniqueId(), packet);
 
     return true;
   }

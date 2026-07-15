@@ -19,11 +19,9 @@ public class LoginPacketHandler implements PacketHandler<ClientLoginPacket> {
     player.sendMessage(
       Component.text(player.getName(), NamedTextColor.AQUA)
         .appendSpace()
-        .append(Component.text("joined using"))
+        .append(Component.text("joined speaking parkour protocol version"))
         .appendSpace()
-        .append(Component.text(packet.getClientIdentifier(), NamedTextColor.RED))
-        .appendSpace()
-        .append(Component.text("(%s)".formatted(packet.getProtocolVersion()), NamedTextColor.WHITE))
+        .append(Component.text(String.valueOf(packet.getProtocolVersion()), NamedTextColor.WHITE))
     );
   }
 }

@@ -19,9 +19,21 @@ subprojects {
         annotationProcessor("org.projectlombok:lombok:1.18.46")
     }
 
-    // Using Java 8 to ensure compatibility with minecraft 1.8
+    // Default to a Java 8 toolchain to ensure compatibility with minecraft 1.8.
+    // Modules needing a newer version override this in their own build file.
     java {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(8)
+        }
+    }
+
+    // The plain-Java library modules are published as Maven artifacts so consumers can depend on them.
+    if (name in listOf("core", "client-common", "server-common", "server-bukkit", "server-minestom")) {
+        plugins.apply("maven-publish")
+        extensions.configure<PublishingExtension> {
+            publications.create<MavenPublication>("mavenJava") {
+                from(components["java"])
+            }
+        }
     }
 }

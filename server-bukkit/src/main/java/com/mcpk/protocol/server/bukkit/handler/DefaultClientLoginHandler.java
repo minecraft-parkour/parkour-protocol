@@ -16,7 +16,7 @@ public class DefaultClientLoginHandler implements PacketHandler<ClientLoginPacke
 
   @Override
   public void handle(ClientLoginPacket packet, UUID sender) {
-    ParkourPlayer player = new ParkourPlayer(Bukkit.getPlayer(sender), packet.getProtocolVersion());
+    ParkourPlayer player = new ParkourPlayer(Bukkit.getPlayer(sender), packet);
     this.service.onPlayerJoin(player);
   }
 }

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "parkour-protocol",
+  "version": "${version}",
+
+  "name": "Parkour Protocol",
+  "description": "Allows client mods to communicate with servers using the Parkour Protocol.",
+  "authors": ["Rebux"],
+  "contact": {
+    "issues": "https://github.com/minecraft-parkour/parkour-protocol/issues"
+  },
+
+  "license": "MIT",
+
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.mcpk.protocol.client.fabric.ParkourProtocolClientInitializer"]
+  },
+
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": ">=1.20.5",
+    "fabric-networking-api-v1": "*"
+  }
+}

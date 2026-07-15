@@ -12,6 +12,7 @@ Parkour Protocol is a small, standalone library that defines a common language b
 A server that speaks it can advertise the active parkour — its name, difficulty, start, end, checkpoints, landing blocks, or whatever else is relevant — and any client that speaks it can receive that information and do with it whatever it likes.
 
 ## Project Structure
+
 - `core`: Shared code between client and server
 - `server-common`: Server specific implementations
   - `server-bukkit`: Bukkit Plugin API
@@ -19,8 +20,84 @@ A server that speaks it can advertise the active parkour — its name, difficult
 - `client-common`: Client specific implementations
   - `client-fabric`: Fabric Client API Mod
   - `client-forge`: Forge Client API Mod
-- _(`demo-client`: Example fabric client integration, planned to be removed from this project)_
-- _(`demo-server`: Example paper server integration, planned to be removed from this project)_
+
+## Integration
+
+All artifacts are published under the Maven group `com.mcpk.protocol`. They are not available from a public repository yet — until then, clone this repository, run `./gradlew publishToMavenLocal`, and add `mavenLocal()` to your `repositories`.
+
+### Client
+
+On Fabric, depend on the `parkour-protocol` library mod:
+
+```gradle
+dependencies {
+  modImplementation "com.mcpk.protocol:client-fabric:1.0.0-SNAPSHOT"
+}
+```
+
+and declare it as a dependency in your `fabric.mod.json`:
+
+```json
+"depends": {
+  "parkour-protocol": "*"
+}
+```
+
+The library owns the plugin channel and performs the login handshake automatically; your mod only talks to the `ParkourProtocolService`:
+
+```java
+public class YourMod implements ClientModInitializer {
+
+  @Override
+  public void onInitializeClient() {
+    // Receive packets from the server
+    ParkourProtocolService.get().registerHandler(ParkourJoinPacket.class, packet ->
+      LOGGER.info("Joined parkour {}", packet.getName()));
+  }
+}
+```
+
+Sending a packet to the server works the same way from anywhere in your mod:
+
+```java
+ParkourProtocolService.get().sendPacket(packet);
+```
+
+### Server
+
+On Bukkit, depend on the `server-bukkit` module and shade it into your plugin jar (e.g. with the [Shadow](https://gradleup.com/shadow/) plugin):
+
+```gradle
+dependencies {
+  implementation "com.mcpk.protocol:server-bukkit:1.0.0-SNAPSHOT"
+}
+```
+
+Alternatively, the `server-bukkit` jar is itself a standalone plugin named `ParkourProtocol`: install it in the server's `plugins/` folder, list it under `depend` in your `plugin.yml`, and use `compileOnly` instead — the plugin then initializes the service itself and you skip the `init` call below.
+
+Then initialize the service once in your plugin. It registers the plugin channel and tracks protocol-capable players for you:
+
+```java
+public class MyPlugin extends JavaPlugin {
+
+  @Override
+  public void onEnable() {
+    ParkourProtocolService.init(this);
+
+    // Receive packets from clients
+    ParkourProtocolService.get().registerHandler(ClientLoginPacket.class, (packet, sender) ->
+      LOGGER.info(sender + " speaks parkour protocol version " + packet.getProtocolVersion()));
+  }
+}
+```
+
+Send packets to a player by their UUID; players whose client never completed the handshake are skipped automatically:
+
+```java
+var startPos = new DoubleVec3(0, 64, 0);
+var packet = new ParkourJoinPacket("Example Parkour", startPos);
+ParkourProtocolService.get().sendPacket(player.getUniqueId(), packet);
+```
 
 ## Packets
 
@@ -28,13 +105,13 @@ Communication between client and server is done through packets. The packets are
 Each packet consists of a unique identifier and its data.
 
 The `ClientLoginPacket` acts as an initial handshake between the client and the server.
-It tells the server about the client's name and protocol version.
+It tells the server the protocol version the client speaks.
 After that, the server may send packets to the client.
 
-| ID | Name              | Data                                             | Flow |
-|----|-------------------|--------------------------------------------------|------|
-| 0  | ClientLoginPacket | `clientIdentifier: String, protocolVersion: Int` | C2S  |
-| 1  | ParkourJoinPacket | `name: String`                                   | S2C  |
+| ID | Name              | Data                                      | Flow |
+|----|-------------------|-------------------------------------------|------|
+| 0  | ClientLoginPacket | `protocolVersion: Int`                    | C2S  |
+| 1  | ParkourJoinPacket | `name: String, startPosition: DoubleVec3` | S2C  |
 
 ## Contributing
 
