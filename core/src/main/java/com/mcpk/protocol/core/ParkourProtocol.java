@@ -2,8 +2,7 @@ package com.mcpk.protocol.core;
 
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
-import com.mcpk.protocol.core.packet.ClientLoginPacket;
-import com.mcpk.protocol.core.packet.ParkourJoinPacket;
+import com.mcpk.protocol.core.packet.*;
 import lombok.RequiredArgsConstructor;
 
 import java.lang.reflect.Constructor;
@@ -27,6 +26,10 @@ public final class ParkourProtocol {
   ParkourProtocol() {
     this.register(0, ClientLoginPacket.class, PacketFlow.C2S);
     this.register(1, ParkourJoinPacket.class, PacketFlow.S2C);
+    this.register(2, AddLandingBlockPacket.class, PacketFlow.S2C);
+    this.register(3, RemoveLandingBlockPacket.class, PacketFlow.S2C);
+    this.register(4, GrantPermissionPacket.class, PacketFlow.S2C);
+    this.register(5, RevokePermissionPacket.class, PacketFlow.S2C);
   }
 
   /// Serializes a packet into a byte array ready for transmission.

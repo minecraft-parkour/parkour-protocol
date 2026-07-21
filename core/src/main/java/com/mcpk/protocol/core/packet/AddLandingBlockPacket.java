@@ -1,0 +1,49 @@
+package com.mcpk.protocol.core.packet;
+
+import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.io.PacketReader;
+import com.mcpk.protocol.core.io.PacketWriter;
+import com.mcpk.protocol.core.model.BoundingBox;
+import com.mcpk.protocol.core.model.DoubleVec3;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.util.UUID;
+
+@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+@Getter
+public final class AddLandingBlockPacket implements Packet {
+
+  /// The unique identifier of the landing block.
+  /// Should be persisted by the client, so the server can remove it later on.
+  private UUID id;
+  private BoundingBox boundingBox;
+
+  /// {@inheritDoc}
+  @Override
+  public void write(PacketWriter writer) {
+    writer.writeUUID(this.id);
+
+    writer.writeDouble(this.boundingBox.getMin().getX());
+    writer.writeDouble(this.boundingBox.getMin().getY());
+    writer.writeDouble(this.boundingBox.getMin().getZ());
+
+    writer.writeDouble(this.boundingBox.getMax().getX());
+    writer.writeDouble(this.boundingBox.getMax().getY());
+    writer.writeDouble(this.boundingBox.getMax().getZ());
+  }
+
+  /// {@inheritDoc}
+  @Override
+  public void read(PacketReader reader) {
+    this.id = reader.readUUID();
+
+    this.boundingBox = new BoundingBox(
+      new DoubleVec3(reader.readDouble(), reader.readDouble(), reader.readDouble()),
+      new DoubleVec3(reader.readDouble(), reader.readDouble(), reader.readDouble())
+    );
+  }
+}

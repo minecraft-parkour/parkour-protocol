@@ -108,10 +108,14 @@ The `ClientLoginPacket` acts as an initial handshake between the client and the 
 It tells the server the protocol version the client speaks.
 After that, the server may send packets to the client.
 
-| ID | Name              | Data                                      | Flow |
-|----|-------------------|-------------------------------------------|------|
-| 0  | ClientLoginPacket | `protocolVersion: Int`                    | C2S  |
-| 1  | ParkourJoinPacket | `name: String, startPosition: DoubleVec3` | S2C  |
+| ID | Name                     | Data                                      | Flow |
+|----|--------------------------|-------------------------------------------|------|
+| 0  | ClientLoginPacket        | `protocolVersion: Int`                    | C2S  |
+| 1  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3` | S2C  |
+| 2  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox`      | S2C  |
+| 3  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
+| 4  | GrantPermissionPacket    | `permission: String`                      | S2C  |
+| 5  | RevokePermissionPacket   | `permission: String`                      | S2C  |
 
 ## Contributing
 

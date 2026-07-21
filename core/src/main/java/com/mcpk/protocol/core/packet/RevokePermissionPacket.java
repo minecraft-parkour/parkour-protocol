@@ -1,0 +1,29 @@
+package com.mcpk.protocol.core.packet;
+
+import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.io.PacketReader;
+import com.mcpk.protocol.core.io.PacketWriter;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+@Getter
+public final class RevokePermissionPacket implements Packet {
+
+  private String permission;
+
+  /// {@inheritDoc}
+  @Override
+  public void read(PacketReader reader) {
+    this.permission = reader.readString();
+  }
+
+  /// {@inheritDoc}
+  @Override
+  public void write(PacketWriter writer) {
+    writer.writeString(permission);
+  }
+}
