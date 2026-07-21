@@ -21,6 +21,18 @@ A server that speaks it can advertise the active parkour — its name, difficult
   - `client-fabric`: Fabric Client API Mod
   - `client-forge`: Forge Client API Mod
 
+To build the library and install it into your local Maven repository:
+
+```sh
+./gradlew build publishToMavenLocal
+```
+
+Note that consuming mods must depend on `client-fabric` as a *remapped* mod dependency
+(`modImplementation`) resolved from a Maven repository. Loom reads a mod dependency's
+jar metadata during its `afterEvaluate`, so a consumer cannot live in this build as a
+subproject with a `project(...)` dependency — nothing can produce the remapped jar
+during the configuration phase, and such a build could never configure from clean.
+
 ## Integration
 
 All artifacts are published under the Maven group `com.mcpk.protocol`. They are not available from a public repository yet — until then, clone this repository, run `./gradlew publishToMavenLocal`, and add `mavenLocal()` to your `repositories`.

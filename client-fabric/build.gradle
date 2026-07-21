@@ -1,6 +1,9 @@
 plugins {
     // The -remap variant of Loom, since 1.20.5 is obfuscated and needs yarn mappings.
     id 'net.fabricmc.fabric-loom-remap' version '1.17.14'
+    // Consumers resolve this mod from maven as a remapped mod dependency.
+    // Loom swaps the java component's artifact for the remapped jar.
+    id 'maven-publish'
 }
 
 version = project.mod_version
@@ -37,6 +40,14 @@ def targetJavaVersion = 21
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
     it.options.release.set(targetJavaVersion)
+}
+
+publishing {
+    publications {
+        create("mavenJava", MavenPublication) {
+            from components.java
+        }
+    }
 }
 
 java {

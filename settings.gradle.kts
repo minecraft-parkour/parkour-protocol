@@ -13,8 +13,5 @@ include(
     "server-bukkit",
     "server-minestom",
     "client-common",
-    "client-fabric",
-
-    "demo-server",
-    "demo-client"
+    "client-fabric"
 )
