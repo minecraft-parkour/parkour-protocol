@@ -14,5 +14,6 @@ public final class Demo extends JavaPlugin {
         ParkourProtocolService.get().registerHandler(ClientLoginPacket.class, new LoginPacketHandler());
 
         Objects.requireNonNull(this.getCommand("join")).setExecutor(new JoinCommand());
+        Objects.requireNonNull(this.getCommand("grant")).setExecutor(new GrantCommand());
     }
 }

@@ -7,6 +7,12 @@ version = project.mod_version
 group = project.maven_group
 
 repositories {
+  // The parkour-protocol library is consumed from mavenLocal, exactly as an external
+  // mod would consume it from a remote maven. Publish it with:
+  //   (cd .. && ./gradlew publishToMavenLocal)
+  mavenLocal()
+  mavenCentral()
+
   // Add repositories to retrieve artifacts from in here.
   // You should only use this when depending on other mods because
   // Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
@@ -31,8 +37,9 @@ loom {
 }
 
 // Loom caches the remapped library mod jar keyed by its Maven coordinates. Since the
-// SNAPSHOT version never changes, local changes to client-fabric would otherwise not be
-// picked up here. Evict the cached copy so every build remaps the freshly built jar.
+// SNAPSHOT version never changes, a fresh `publishToMavenLocal` of client-fabric would
+// otherwise not be picked up here. Evict the cached copy so every build remaps the
+// jar currently in mavenLocal.
 delete rootProject.file(".gradle/loom-cache/remapped_mods/remapped/com/mcpk")
 
 dependencies {
@@ -46,15 +53,14 @@ dependencies {
 
   modImplementation("com.terraformersmc:modmenu:${project.modmenu_version}")
 
-  // The Parkour Protocol library mod. The default project artifact is the remapped
-  // (intermediary) mod jar, which Loom remaps into this project's mappings — the same
-  // way an external mod would consume the published artifact. The plain-Java protocol
-  // modules (core, client-common) are nested inside the mod jar, so transitive maven
-  // dependencies are excluded.
-  modImplementation(project(":client-fabric")) { transitive = false }
-  // Stand-in for the maven dependencies external consumers would resolve from the
-  // library's POM: the version-independent protocol types (core, client-common).
-  implementation project(":client-common")
+  // The Parkour Protocol library mod. The published artifact is the remapped
+  // (intermediary) mod jar, which Loom remaps into this project's mappings. The
+  // plain-Java protocol modules (core, client-common) are nested inside the mod jar,
+  // so its transitive maven dependencies are excluded here.
+  modImplementation("com.mcpk.protocol:client-fabric:${project.protocol_version}") { transitive = false }
+  // The version-independent protocol types, resolved from maven the way any consumer
+  // would. client-common pulls in core transitively.
+  implementation "com.mcpk.protocol:client-common:${project.protocol_version}"
 }
 
 processResources {
