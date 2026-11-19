@@ -26,4 +26,8 @@ public final class ParkourPacketReceiveEvent extends Event implements Cancellabl
   public HandlerList getHandlers() {
     return handlers;
   }
+
+  public static HandlerList getHandlerList() {
+    return handlers;
+  }
 }

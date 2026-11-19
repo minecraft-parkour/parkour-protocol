@@ -4,6 +4,7 @@ import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import com.mcpk.protocol.server.common.PacketHandler;
 import com.mcpk.protocol.server.minestom.ParkourPlayer;
 import com.mcpk.protocol.server.minestom.ParkourProtocolService;
+import com.mcpk.protocol.server.minestom.event.ParkourPlayerLoginEvent;
 import lombok.RequiredArgsConstructor;
 import net.minestom.server.MinecraftServer;
 
@@ -21,5 +22,6 @@ public class DefaultClientLoginHandler implements PacketHandler<ClientLoginPacke
       packet);
 
     this.service.onPlayerJoin(player);
+    MinecraftServer.getGlobalEventHandler().call(new ParkourPlayerLoginEvent(player));
   }
 }

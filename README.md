@@ -130,7 +130,8 @@ Send packets to a player by their UUID; players whose client never completed the
 
 ```java
 var startPos = new DoubleVec3(0, 64, 0);
-var packet = new ParkourJoinPacket("Example Parkour", startPos);
+var finish = new BoundingBox(new DoubleVec3(10, 64, 10), new DoubleVec3(11, 65, 11));
+var packet = new ParkourJoinPacket("Example Parkour", startPos, finish, TriggerMode.Intersect, null);
 ParkourProtocolService.get().sendPacket(player.getUniqueId(), packet);
 ```
 
@@ -146,7 +147,7 @@ After that, the server may send packets to the client.
 | ID | Name                     | Data                                      | Flow |
 |----|--------------------------|-------------------------------------------|------|
 | 0  | ClientLoginPacket        | `protocolVersion: Int`                    | C2S  |
-| 1  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3` | S2C  |
+| 1  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, finishTriggerMode: TriggerMode, personalBest: Long?` | S2C  |
 | 2  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox`      | S2C  |
 | 3  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
 | 4  | GrantPermissionPacket    | `permission: String`                      | S2C  |
