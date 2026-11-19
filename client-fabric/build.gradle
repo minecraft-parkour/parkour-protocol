@@ -6,8 +6,7 @@ plugins {
     id 'maven-publish'
 }
 
-version = project.mod_version
-group = project.maven_group
+description = "Fabric client mod exposing the protocol to other mods"
 
 base {
     archivesName = project.archives_base_name

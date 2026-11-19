@@ -35,7 +35,30 @@ during the configuration phase, and such a build could never configure from clea
 
 ## Integration
 
-All artifacts are published under the Maven group `com.mcpk.protocol`. They are not available from a public repository yet — until then, clone this repository, run `./gradlew publishToMavenLocal`, and add `mavenLocal()` to your `repositories`.
+All artifacts are published under the Maven group `com.mcpk.protocol`. Released versions live in a
+Maven repository hosted on GitHub Pages, so add it to your `repositories`:
+
+```gradle
+repositories {
+  mavenCentral()
+  maven { url "https://minecraft-parkour.github.io/parkour-protocol/" }
+}
+```
+
+To build against unreleased changes instead, clone this repository, run `./gradlew publishToMavenLocal`,
+and add `mavenLocal()`.
+
+### Releasing
+
+Pushing a `v`-prefixed tag publishes that version:
+
+```sh
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+The tag is the source of truth for the version — the `version` in `gradle.properties` only applies to
+local and snapshot builds. Each release is layered onto the `gh-pages` branch, so earlier versions stay
+available.
 
 ### Client
 
@@ -43,7 +66,7 @@ On Fabric, depend on the `parkour-protocol` library mod:
 
 ```gradle
 dependencies {
-  modImplementation "com.mcpk.protocol:client-fabric:1.0.0-SNAPSHOT"
+  modImplementation "com.mcpk.protocol:client-fabric:1.0.0"
 }
 ```
 
@@ -81,7 +104,7 @@ On Bukkit, depend on the `server-bukkit` module and shade it into your plugin ja
 
 ```gradle
 dependencies {
-  implementation "com.mcpk.protocol:server-bukkit:1.0.0-SNAPSHOT"
+  implementation "com.mcpk.protocol:server-bukkit:1.0.0"
 }
 ```
 

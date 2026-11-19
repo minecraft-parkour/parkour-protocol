@@ -1,0 +1,100 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, without a leading v (e.g. 1.0.0)"
+        required: true
+
+# Needed to push the published artifacts to the gh-pages branch.
+permissions:
+  contents: write
+
+# Two releases publishing to gh-pages at once would race on the push.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The tag is the single source of truth for the released version, so a tag
+      # can never disagree with what gradle.properties happens to hold.
+      - name: Resolve version
+        id: version
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            version="${{ inputs.version }}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          case "$version" in
+            *SNAPSHOT*)
+              echo "Refusing to publish a snapshot version: $version" >&2
+              exit 1
+              ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Publishing $version"
+
+      - name: Set up JDKs
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+            25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Publish into the repository tree
+        run: >
+          ./gradlew publishAllPublicationsToPagesRepository
+          -Pversion=${{ steps.version.outputs.version }}
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+          --stacktrace
+
+      # gh-pages accumulates every release, so the new version is layered onto the
+      # existing tree rather than replacing it.
+      - name: Push to gh-pages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          pages="${RUNNER_TEMP}/pages"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch --depth=1 origin gh-pages
+            # -B resets the local branch if one already exists, so a re-run cannot
+            # fail on "a branch named 'gh-pages' already exists".
+            git worktree add -B gh-pages "$pages" origin/gh-pages
+          else
+            echo "gh-pages does not exist yet, creating it"
+            git worktree add --detach "$pages"
+            git -C "$pages" checkout --orphan gh-pages
+            git -C "$pages" rm -rf --quiet . 2>/dev/null || true
+          fi
+
+          cp -R build/maven-repo/. "$pages/"
+          # Stops GitHub Pages from running the files through Jekyll.
+          touch "$pages/.nojekyll"
+
+          git -C "$pages" add -A
+          if git -C "$pages" diff --cached --quiet; then
+            echo "Nothing changed, skipping push"
+          else
+            git -C "$pages" commit -m "Publish $VERSION"
+            git -C "$pages" push origin gh-pages
+          fi
