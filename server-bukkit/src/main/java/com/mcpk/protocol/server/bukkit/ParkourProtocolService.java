@@ -8,6 +8,7 @@ import com.mcpk.protocol.server.bukkit.event.ParkourPacketSendEvent;
 import com.mcpk.protocol.server.bukkit.handler.DefaultClientLoginHandler;
 import com.mcpk.protocol.server.bukkit.listener.ConnectionListener;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
+import com.mcpk.protocol.server.common.ProtocolLogger;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.bukkit.Bukkit;
@@ -23,6 +24,7 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   private static final ParkourProtocolService INSTANCE = new ParkourProtocolService();
 
   private JavaPlugin plugin;
+  private ProtocolLogger logger;
 
   public static void init(JavaPlugin plugin) {
     INSTANCE.ensureNotInitialized();
@@ -36,6 +38,7 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
 
   private void setup(JavaPlugin plugin) {
     this.plugin = plugin;
+    this.logger = new BukkitProtocolLogger(plugin.getLogger());
 
     plugin.getServer().getPluginManager().registerEvents(new ConnectionListener(this), plugin);
 
@@ -46,6 +49,11 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
     this.registerHandler(ClientLoginPacket.class, new DefaultClientLoginHandler(this));
 
     this.initialized = true;
+  }
+
+  @Override
+  protected ProtocolLogger logger() {
+    return this.logger;
   }
 
   @Override
@@ -69,7 +77,11 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   private void handlePluginMessage(String channel, Player player, byte[] data) {
-    Packet packet = this.protocol.deserialize(data);
+    Packet packet = this.decode(data, player.getName());
+    if (packet == null) {
+      return;
+    }
+
     ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent(packet, player);
 
     Bukkit.getPluginManager().callEvent(event);

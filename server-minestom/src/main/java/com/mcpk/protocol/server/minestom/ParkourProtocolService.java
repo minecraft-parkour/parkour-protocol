@@ -4,6 +4,7 @@ import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
+import com.mcpk.protocol.server.common.ProtocolLogger;
 import com.mcpk.protocol.server.minestom.event.ParkourPacketReceiveEvent;
 import com.mcpk.protocol.server.minestom.event.ParkourPacketSendEvent;
 import com.mcpk.protocol.server.minestom.handler.DefaultClientLoginHandler;
@@ -13,6 +14,7 @@ import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.player.PlayerDisconnectEvent;
 import net.minestom.server.event.player.PlayerPluginMessageEvent;
+import org.slf4j.LoggerFactory;
 
 import java.util.UUID;
 
@@ -20,6 +22,8 @@ import java.util.UUID;
 public final class ParkourProtocolService extends AbstractServerParkourProtocolService<ParkourPlayer> {
 
   private static final ParkourProtocolService INSTANCE = new ParkourProtocolService();
+
+  private final ProtocolLogger logger = new Slf4jProtocolLogger(LoggerFactory.getLogger(ParkourProtocolService.class));
 
   public static void init() {
     INSTANCE.ensureNotInitialized();
@@ -41,6 +45,11 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
     this.registerHandler(ClientLoginPacket.class, new DefaultClientLoginHandler(this));
 
     this.initialized = true;
+  }
+
+  @Override
+  protected ProtocolLogger logger() {
+    return this.logger;
   }
 
   @Override
@@ -66,7 +75,11 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
       return;
     }
 
-    Packet packet = this.protocol.deserialize(event.getMessage());
+    Packet packet = this.decode(event.getMessage(), event.getPlayer().getUsername());
+    if (packet == null) {
+      return;
+    }
+
     ParkourPacketReceiveEvent receiveEvent = new ParkourPacketReceiveEvent(packet, event.getPlayer());
 
     MinecraftServer.getGlobalEventHandler().callCancellable(receiveEvent, () ->

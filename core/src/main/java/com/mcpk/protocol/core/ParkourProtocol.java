@@ -1,11 +1,13 @@
 package com.mcpk.protocol.core;
 
+import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import com.mcpk.protocol.core.packet.*;
 import lombok.RequiredArgsConstructor;
 
 import java.lang.reflect.Constructor;
+import java.nio.BufferUnderflowException;
 import java.util.*;
 
 /// Maintains the packet registry and handles serialization of outgoing packets
@@ -49,12 +51,23 @@ public final class ParkourProtocol {
   /// packet type, and populates it by reading the remaining bytes.
   /// @param data the byte array to deserialize
   /// @return the deserialized packet
+  /// @throws MalformedPacketException if the packet id is unknown or the data is truncated or invalid
   public Packet deserialize(byte[] data) {
-    PacketReader reader = new PacketReader(data);
-    int id = reader.readVarInt();
-    Packet packet = this.byId.get(id).newInstance();
-    packet.read(reader);
-    return packet;
+    try {
+      PacketReader reader = new PacketReader(data);
+      int id = reader.readVarInt();
+
+      PacketRegistration<?> registration = this.byId.get(id);
+      if (registration == null) {
+        throw new MalformedPacketException("Unknown packet id: " + id);
+      }
+
+      Packet packet = registration.newInstance();
+      packet.read(reader);
+      return packet;
+    } catch (BufferUnderflowException e) {
+      throw new MalformedPacketException("Packet data is truncated");
+    }
   }
 
   public PacketFlow getExpectedFlow(Class<? extends Packet> packetClass) {

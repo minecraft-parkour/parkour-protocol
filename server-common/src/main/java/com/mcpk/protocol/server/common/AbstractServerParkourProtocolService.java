@@ -2,6 +2,7 @@ package com.mcpk.protocol.server.common;
 
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
 import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.exception.MalformedPacketException;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
@@ -35,9 +36,39 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
   }
 
+  /// @return the logger backed by the platform's logging system
+  protected abstract ProtocolLogger logger();
+
+  /// Deserializes raw plugin message data received from a client.
+  /// Malformed data is logged and dropped.
+  ///
+  /// @param data       the raw plugin message data
+  /// @param senderName the name of the sending player, used in log messages
+  /// @return the decoded packet, or `null` if the data was malformed
+  protected @Nullable Packet decode(byte[] data, String senderName) {
+    try {
+      return this.protocol.deserialize(data);
+    } catch (MalformedPacketException e) {
+      this.logger().error("Received malformed parkour protocol packet from " + senderName + ": " + e.getMessage());
+      return null;
+    }
+  }
+
+  /// Dispatches a received packet to all handlers registered for its type.
+  /// An exception thrown by one handler is logged and does not prevent the others from running.
+  @SuppressWarnings({"unchecked", "rawtypes"})
   protected void handleIncoming(Packet packet, UUID sender) {
-    Set<PacketHandler<?>> matching = this.handlers.get(packet.getClass());
-    matching.forEach(handler -> ((PacketHandler) handler).handle(packet, sender));
+    Set<PacketHandler<? extends Packet>> matching =
+      this.handlers.getOrDefault(packet.getClass(), Collections.emptySet());
+
+    for (PacketHandler handler : matching) {
+      try {
+        handler.handle(packet, sender);
+      } catch (Exception e) {
+        this.logger().error(
+          "Failed to handle parkour protocol packet " + packet.getClass().getSimpleName() + " from " + sender, e);
+      }
+    }
   }
 
   public @Nullable Player getPlayer(UUID uuid) {
