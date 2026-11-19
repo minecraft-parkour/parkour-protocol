@@ -20,7 +20,7 @@ public final class ParkourProtocol {
   /// A new library release does not necessarily require this value to change, as
   /// long as the protocol itself remains compatible. This value should only be
   /// increased when a protocol-level change makes compatibility checks necessary.
-  public static final int VERSION = 1;
+  public static final int VERSION = 2;
 
   private final Map<Integer, PacketRegistration<?>> byId = new HashMap<>();
   private final Map<Class<? extends Packet>, PacketRegistration<?>> byClass = new HashMap<>();
@@ -32,6 +32,7 @@ public final class ParkourProtocol {
     this.register(3, RemoveLandingBlockPacket.class, PacketFlow.S2C);
     this.register(4, GrantPermissionPacket.class, PacketFlow.S2C);
     this.register(5, RevokePermissionPacket.class, PacketFlow.S2C);
+    this.register(6, ServerLoginPacket.class, PacketFlow.S2C);
   }
 
   /// Serializes a packet into a byte array ready for transmission.

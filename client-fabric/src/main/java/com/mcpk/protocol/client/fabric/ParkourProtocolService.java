@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 ///
 /// ```java
 /// ParkourProtocolService.get().registerHandler(ParkourJoinPacket.class, packet -> ...);
+/// boolean macros = ParkourProtocolService.get().hasPermission(CommonPermissions.EXECUTE_MACROS);
 /// ```
 @Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -44,10 +45,19 @@ public final class ParkourProtocolService extends AbstractClientParkourProtocolS
     ClientPlayNetworking.registerGlobalReceiver(ParkourPacketPayload.ID, INSTANCE::handleReceive);
     ClientPlayConnectionEvents.JOIN.register(
       (handler, sender, client) -> INSTANCE.onJoin());
+    ClientPlayConnectionEvents.DISCONNECT.register(
+      (handler, client) -> INSTANCE.endSession());
   }
 
   private void onJoin() {
+    // The server starts a new session in response; nothing from an earlier connection is valid anymore.
+    this.endSession();
     this.sendPacket(new ClientLoginPacket(ParkourProtocol.VERSION));
+  }
+
+  @Override
+  protected void warn(String message) {
+    log.warn(message);
   }
 
   private void handleReceive(ParkourPacketPayload payload, ClientPlayNetworking.Context context) {

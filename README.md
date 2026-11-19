@@ -98,6 +98,23 @@ Sending a packet to the server works the same way from anywhere in your mod:
 ParkourProtocolService.get().sendPacket(packet);
 ```
 
+Everything the server tells the client lives in a session, which the library manages for you.
+It starts when the server answers the handshake and ends when you disconnect or the server starts a new one,
+so nothing carries over between servers. Query permissions from the current session instead of tracking them yourself:
+
+```java
+if (ParkourProtocolService.get().hasPermission(CommonPermissions.EXECUTE_MACROS)) {
+  // ...
+}
+
+ParkourProtocolService.get().registerSessionListener(new SessionListener() {
+  @Override
+  public void onSessionEnd(ClientSession session) {
+    // Reset any state your mod derived from the session
+  }
+});
+```
+
 ### Server
 
 On Bukkit, depend on the `server-bukkit` module and shade it into your plugin jar (e.g. with the [Shadow](https://gradleup.com/shadow/) plugin):
@@ -135,6 +152,15 @@ var packet = new ParkourJoinPacket("Example Parkour", startPos, finish, TriggerM
 ParkourProtocolService.get().sendPacket(player.getUniqueId(), packet);
 ```
 
+Permissions belong to the player's session and are discarded when the player quits or logs in again.
+Grant and revoke them through the service, which keeps track of what the client holds.
+Permissions granted in a `ParkourPlayerLoginEvent` listener are sent along with the session start:
+
+```java
+ParkourProtocolService.get().grantPermission(player.getUniqueId(), CommonPermissions.EXECUTE_MACROS);
+ParkourProtocolService.get().revokePermission(player.getUniqueId(), CommonPermissions.EXECUTE_MACROS);
+```
+
 ## Packets
 
 Communication between client and server is done through packets. The packets are sent in the form of byte buffers.
@@ -142,7 +168,10 @@ Each packet consists of a unique identifier and its data.
 
 The `ClientLoginPacket` acts as an initial handshake between the client and the server.
 It tells the server the protocol version the client speaks.
-After that, the server may send packets to the client.
+The server answers with a `ServerLoginPacket`, which starts a session and carries its initial state.
+On receipt, the client discards everything from any previous session.
+All other server packets are only valid within a session and are dropped by the client otherwise.
+A session ends when the client disconnects or the server sends a new `ServerLoginPacket`.
 
 | ID | Name                     | Data                                      | Flow |
 |----|--------------------------|-------------------------------------------|------|
@@ -152,6 +181,7 @@ After that, the server may send packets to the client.
 | 3  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
 | 4  | GrantPermissionPacket    | `permission: String`                      | S2C  |
 | 5  | RevokePermissionPacket   | `permission: String`                      | S2C  |
+| 6  | ServerLoginPacket        | `permissions: Set<String>`                | S2C  |
 
 ## Contributing
 

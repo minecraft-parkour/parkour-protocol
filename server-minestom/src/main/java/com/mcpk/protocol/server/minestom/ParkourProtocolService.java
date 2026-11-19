@@ -7,6 +7,7 @@ import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
 import com.mcpk.protocol.server.common.ProtocolLogger;
 import com.mcpk.protocol.server.minestom.event.ParkourPacketReceiveEvent;
 import com.mcpk.protocol.server.minestom.event.ParkourPacketSendEvent;
+import com.mcpk.protocol.server.minestom.event.ParkourPlayerLoginEvent;
 import com.mcpk.protocol.server.minestom.handler.DefaultClientLoginHandler;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -15,8 +16,6 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.event.player.PlayerDisconnectEvent;
 import net.minestom.server.event.player.PlayerPluginMessageEvent;
 import org.slf4j.LoggerFactory;
-
-import java.util.UUID;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ParkourProtocolService extends AbstractServerParkourProtocolService<ParkourPlayer> {
@@ -53,14 +52,12 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  public void sendPacket(UUID recipient, Packet packet) {
-    this.ensurePacketFlow(packet);
+  protected void callLoginEvent(ParkourPlayer player) {
+    MinecraftServer.getGlobalEventHandler().call(new ParkourPlayerLoginEvent(player));
+  }
 
-    ParkourPlayer player = this.getPlayer(recipient);
-    if (player == null) {
-      return;
-    }
-
+  @Override
+  protected void dispatch(ParkourPlayer player, Packet packet) {
     Player minestomPlayer = player.getPlayerObject();
     ParkourPacketSendEvent event = new ParkourPacketSendEvent(packet, minestomPlayer);
 

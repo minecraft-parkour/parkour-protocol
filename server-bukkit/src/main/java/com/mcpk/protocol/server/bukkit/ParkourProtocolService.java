@@ -5,6 +5,7 @@ import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.server.bukkit.event.ParkourPacketReceiveEvent;
 import com.mcpk.protocol.server.bukkit.event.ParkourPacketSendEvent;
+import com.mcpk.protocol.server.bukkit.event.ParkourPlayerLoginEvent;
 import com.mcpk.protocol.server.bukkit.handler.DefaultClientLoginHandler;
 import com.mcpk.protocol.server.bukkit.listener.ConnectionListener;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
@@ -15,8 +16,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.Messenger;
-
-import java.util.UUID;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ParkourProtocolService extends AbstractServerParkourProtocolService<ParkourPlayer> {
@@ -57,14 +56,12 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  public void sendPacket(UUID recipient, Packet packet) {
-    this.ensurePacketFlow(packet);
+  protected void callLoginEvent(ParkourPlayer player) {
+    Bukkit.getPluginManager().callEvent(new ParkourPlayerLoginEvent(player));
+  }
 
-    ParkourPlayer player = this.getPlayer(recipient);
-    if (player == null) {
-      return;
-    }
-
+  @Override
+  protected void dispatch(ParkourPlayer player, Packet packet) {
     Player bukkitPlayer = player.getPlayerObject();
     ParkourPacketSendEvent event = new ParkourPacketSendEvent(packet, bukkitPlayer);
 
