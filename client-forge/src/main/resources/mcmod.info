@@ -1,0 +1,15 @@
+[
+  {
+    "modid": "parkour-protocol",
+    "name": "Parkour Protocol",
+    "description": "Allows client mods to communicate with servers using the Parkour Protocol.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/minecraft-parkour/parkour-protocol",
+    "authorList": ["Rebux"],
+    "credits": "",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

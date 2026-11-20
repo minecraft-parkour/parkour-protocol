@@ -92,6 +92,32 @@ public class YourMod implements ClientModInitializer {
 }
 ```
 
+On Forge 1.8.9, depend on the `client-forge` library mod as a remapped mod dependency
+(e.g. with [Essential Loom](https://github.com/EssentialGG/architectury-loom)):
+
+```gradle
+dependencies {
+  modImplementation "com.mcpk.protocol:client-forge:1.0.0"
+}
+```
+
+and declare it as a dependency in your `@Mod` annotation, so it initializes before your mod:
+
+```java
+@Mod(modid = "yourmod", dependencies = "required-after:parkour-protocol")
+public class YourMod {
+
+  @Mod.EventHandler
+  public void onInit(FMLInitializationEvent event) {
+    ParkourProtocolService.get().registerHandler(ParkourJoinPacket.class, packet ->
+      LOGGER.info("Joined parkour {}", packet.getName()));
+  }
+}
+```
+
+The Forge jar bundles `core` and `client-common`, since Forge 1.8.9 has no jar-in-jar. On both platforms,
+handlers run on the client thread.
+
 Sending a packet to the server works the same way from anywhere in your mod:
 
 ```java
