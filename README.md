@@ -106,13 +106,6 @@ so nothing carries over between servers. Query permissions from the current sess
 if (ParkourProtocolService.get().hasPermission(CommonPermissions.EXECUTE_MACROS)) {
   // ...
 }
-
-ParkourProtocolService.get().registerSessionListener(new SessionListener() {
-  @Override
-  public void onSessionEnd(ClientSession session) {
-    // Reset any state your mod derived from the session
-  }
-});
 ```
 
 ### Server

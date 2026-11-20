@@ -8,12 +8,10 @@ import com.mcpk.protocol.core.packet.ServerLoginPacket;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public abstract class AbstractClientParkourProtocolService extends AbstractParkourProtocolService {
 
   private final Map<Class<? extends Packet>, Set<PacketHandler<? extends Packet>>> handlers = new HashMap<>();
-  private final List<SessionListener> sessionListeners = new CopyOnWriteArrayList<>();
 
   private volatile @Nullable ClientSession session;
 
@@ -30,11 +28,6 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// @param handler     the handler to invoke when a packet of that type is received
   public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
     handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
-  }
-
-  /// Registers a listener that is notified when sessions start and end.
-  public void registerSessionListener(SessionListener listener) {
-    this.sessionListeners.add(listener);
   }
 
   /// @return the current session, or `null` if the server has not started one
@@ -75,18 +68,11 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// Ends the current session, if any. Platforms call this when the client disconnects
   /// and before starting a new handshake.
   protected void endSession() {
-    ClientSession ended = this.session;
-    if (ended == null) {
-      return;
-    }
     this.session = null;
-    this.sessionListeners.forEach(listener -> listener.onSessionEnd(ended));
   }
 
   private void startSession(ServerLoginPacket packet) {
-    ClientSession started = new ClientSession(packet.getPermissions());
-    this.session = started;
-    this.sessionListeners.forEach(listener -> listener.onSessionStart(started));
+    this.session = new ClientSession(packet.getPermissions());
   }
 
   public abstract void sendPacket(Packet packet);
