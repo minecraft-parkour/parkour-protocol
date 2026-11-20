@@ -39,9 +39,6 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
   }
 
-  /// @return the logger backed by the platform's logging system
-  protected abstract ProtocolLogger logger();
-
   /// Deserializes raw plugin message data received from a client.
   /// Malformed data is logged and dropped.
   ///

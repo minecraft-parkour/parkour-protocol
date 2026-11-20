@@ -14,6 +14,9 @@ public abstract class AbstractParkourProtocolService {
   /// Represents the network side where the protocol service operates.
   private final Side side;
 
+  /// @return the logger backed by the platform's logging system
+  protected abstract ProtocolLogger logger();
+
   protected void ensurePacketFlow(Packet packet) {
     PacketFlow expected = this.side == Side.Server ? PacketFlow.S2C : PacketFlow.C2S;
     if (this.protocol.getExpectedFlow(packet.getClass()) != expected) {

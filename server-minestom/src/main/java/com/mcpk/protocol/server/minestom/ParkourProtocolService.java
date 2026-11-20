@@ -4,7 +4,7 @@ import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
-import com.mcpk.protocol.server.common.ProtocolLogger;
+import com.mcpk.protocol.core.ProtocolLogger;
 import com.mcpk.protocol.server.minestom.event.ParkourPacketReceiveEvent;
 import com.mcpk.protocol.server.minestom.event.ParkourPacketSendEvent;
 import com.mcpk.protocol.server.minestom.event.ParkourPlayerLoginEvent;

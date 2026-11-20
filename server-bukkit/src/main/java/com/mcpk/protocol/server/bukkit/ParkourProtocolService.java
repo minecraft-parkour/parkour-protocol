@@ -9,7 +9,7 @@ import com.mcpk.protocol.server.bukkit.event.ParkourPlayerLoginEvent;
 import com.mcpk.protocol.server.bukkit.handler.DefaultClientLoginHandler;
 import com.mcpk.protocol.server.bukkit.listener.ConnectionListener;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
-import com.mcpk.protocol.server.common.ProtocolLogger;
+import com.mcpk.protocol.core.ProtocolLogger;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.bukkit.Bukkit;

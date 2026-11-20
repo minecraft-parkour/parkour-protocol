@@ -1,6 +1,6 @@
 package com.mcpk.protocol.server.bukkit;
 
-import com.mcpk.protocol.server.common.ProtocolLogger;
+import com.mcpk.protocol.core.ProtocolLogger;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 

@@ -57,7 +57,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     } else {
       ClientSession current = this.session;
       if (current == null) {
-        this.warn("Dropping " + packet.getClass().getSimpleName() + " received outside of a session");
+        this.logger().warn("Dropping " + packet.getClass().getSimpleName() + " received outside of a session");
         return;
       }
       if (packet instanceof GrantPermissionPacket) {
@@ -88,9 +88,6 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     this.session = started;
     this.sessionListeners.forEach(listener -> listener.onSessionStart(started));
   }
-
-  /// Logs a warning through the platform's logging system.
-  protected abstract void warn(String message);
 
   public abstract void sendPacket(Packet packet);
 }
