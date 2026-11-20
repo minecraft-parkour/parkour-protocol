@@ -28,11 +28,11 @@ public final class ParkourProtocol {
   ParkourProtocol() {
     this.register(0, ClientLoginPacket.class, PacketFlow.C2S);
     this.register(1, ServerLoginPacket.class, PacketFlow.S2C);
-    this.register(2, ParkourJoinPacket.class, PacketFlow.S2C);
-    this.register(3, AddLandingBlockPacket.class, PacketFlow.S2C);
-    this.register(4, RemoveLandingBlockPacket.class, PacketFlow.S2C);
-    this.register(5, GrantPermissionPacket.class, PacketFlow.S2C);
-    this.register(6, RevokePermissionPacket.class, PacketFlow.S2C);
+    this.register(2, GrantPermissionPacket.class, PacketFlow.S2C);
+    this.register(3, RevokePermissionPacket.class, PacketFlow.S2C);
+    this.register(4, ParkourJoinPacket.class, PacketFlow.S2C);
+    this.register(5, AddLandingBlockPacket.class, PacketFlow.S2C);
+    this.register(6, RemoveLandingBlockPacket.class, PacketFlow.S2C);
   }
 
   /// Serializes a packet into a byte array ready for transmission.
