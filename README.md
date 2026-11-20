@@ -165,24 +165,32 @@ ParkourProtocolService.get().revokePermission(player.getUniqueId(), CommonPermis
 Communication between client and server is done through packets. The packets are sent in the form of byte buffers.
 Each packet consists of a unique identifier and its data.
 
-The `ClientLoginPacket` and `ServerLoginPacket` form the handshake between the client and the server.
+The `ServerHelloPacket`, `ClientLoginPacket` and `ServerLoginPacket` form the handshake between the client and the server.
 The handshake is handled by the libraries themselves: these packets cannot be sent, handled or cancelled by mods and plugins.
-The `ClientLoginPacket` tells the server the protocol version the client speaks.
-If the server supports that version, it answers with a `ServerLoginPacket`, which starts a session.
-Otherwise it does not answer, and the client is treated like one without the protocol.
+
+1. The client registers the `parkour:protocol` plugin channel via `minecraft:register`, which is how it announces that it speaks the protocol.
+   Server platforms such as Bukkit only deliver plugin messages on registered channels, so the server waits for this registration.
+2. The server greets the client with a `ServerHelloPacket`.
+3. The client answers with a `ClientLoginPacket`, telling the server the protocol version it speaks.
+4. If the server supports that version, it answers with a `ServerLoginPacket`, which starts a session.
+   Otherwise it does not answer, and the client is treated like one without the protocol.
+
+Clients without the protocol never register the channel and never receive anything.
+Behind a proxy, the proxy forwards the registration to each backend server, so every backend starts its own handshake.
 On receipt, the client discards everything from any previous session.
 All other server packets are only valid within a session and are dropped by the client otherwise.
 A session ends when the client disconnects or the server sends a new `ServerLoginPacket`.
 
 | ID | Name                     | Data                                      | Flow |
 |----|--------------------------|-------------------------------------------|------|
-| 0  | ClientLoginPacket        | `protocolVersion: Int`                    | C2S  |
-| 1  | ServerLoginPacket        | –                                         | S2C  |
-| 2  | GrantPermissionPacket    | `permission: String`                      | S2C  |
-| 3  | RevokePermissionPacket   | `permission: String`                      | S2C  |
-| 4  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, finishTriggerMode: TriggerMode, personalBest: Long?` | S2C  |
-| 5  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox`      | S2C  |
-| 6  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
+| 0  | ServerHelloPacket        | –                                         | S2C  |
+| 1  | ClientLoginPacket        | `protocolVersion: Int`                    | C2S  |
+| 2  | ServerLoginPacket        | –                                         | S2C  |
+| 3  | GrantPermissionPacket    | `permission: String`                      | S2C  |
+| 4  | RevokePermissionPacket   | `permission: String`                      | S2C  |
+| 5  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, finishTriggerMode: TriggerMode, personalBest: Long?` | S2C  |
+| 6  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox`      | S2C  |
+| 7  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
 
 ## Contributing
 

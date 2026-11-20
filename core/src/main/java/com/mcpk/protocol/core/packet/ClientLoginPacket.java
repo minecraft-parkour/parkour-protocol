@@ -5,12 +5,10 @@ import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import lombok.*;
 
-/// Sent by a client to announce support for ParkourProtocol.
-///
-/// This packet acts as the initial protocol handshake between the client and
-/// the server. A client should send it before sending any other protocol-specific
-/// packets. Once received and accepted by the server, the sender is registered
-/// as a protocol-capable player and the server answers with a [ServerLoginPacket].
+/// The client's answer to a [ServerHelloPacket], announcing the protocol version it speaks.
+/// The client sends it before any other protocol-specific packet. If the server supports the
+/// version, the sender is registered as a protocol-capable player and the server answers with
+/// a [ServerLoginPacket].
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter

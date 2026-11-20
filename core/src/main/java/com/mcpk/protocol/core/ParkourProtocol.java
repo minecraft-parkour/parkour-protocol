@@ -35,13 +35,14 @@ public final class ParkourProtocol {
   private final Map<Class<? extends Packet>, PacketRegistration<?>> byClass = new HashMap<>();
 
   ParkourProtocol() {
-    this.register(0, ClientLoginPacket.class, PacketFlow.C2S);
-    this.register(1, ServerLoginPacket.class, PacketFlow.S2C);
-    this.register(2, GrantPermissionPacket.class, PacketFlow.S2C);
-    this.register(3, RevokePermissionPacket.class, PacketFlow.S2C);
-    this.register(4, ParkourJoinPacket.class, PacketFlow.S2C);
-    this.register(5, AddLandingBlockPacket.class, PacketFlow.S2C);
-    this.register(6, RemoveLandingBlockPacket.class, PacketFlow.S2C);
+    this.register(0, ServerHelloPacket.class, PacketFlow.S2C);
+    this.register(1, ClientLoginPacket.class, PacketFlow.C2S);
+    this.register(2, ServerLoginPacket.class, PacketFlow.S2C);
+    this.register(3, GrantPermissionPacket.class, PacketFlow.S2C);
+    this.register(4, RevokePermissionPacket.class, PacketFlow.S2C);
+    this.register(5, ParkourJoinPacket.class, PacketFlow.S2C);
+    this.register(6, AddLandingBlockPacket.class, PacketFlow.S2C);
+    this.register(7, RemoveLandingBlockPacket.class, PacketFlow.S2C);
   }
 
   /// Serializes a packet into a byte array ready for transmission.

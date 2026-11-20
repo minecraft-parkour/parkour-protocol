@@ -7,6 +7,7 @@ import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import com.mcpk.protocol.core.packet.GrantPermissionPacket;
 import com.mcpk.protocol.core.packet.RevokePermissionPacket;
+import com.mcpk.protocol.core.packet.ServerHelloPacket;
 import com.mcpk.protocol.core.packet.ServerLoginPacket;
 import org.jspecify.annotations.Nullable;
 
@@ -69,7 +70,9 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   /// @return whether the packet type belongs to the internal handshake, which plugins can neither
   ///         handle, send nor cancel
   protected static boolean isHandshakePacket(Class<? extends Packet> packetClass) {
-    return packetClass == ClientLoginPacket.class || packetClass == ServerLoginPacket.class;
+    return packetClass == ServerHelloPacket.class
+      || packetClass == ClientLoginPacket.class
+      || packetClass == ServerLoginPacket.class;
   }
 
   /// Handles a received packet. The handshake is processed internally;
@@ -103,6 +106,15 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     return this.players.values();
   }
 
+  /// Starts the handshake by sending a [ServerHelloPacket]. Platforms call this once a player in
+  /// the play phase has registered the protocol's plugin channel, which is how a client announces
+  /// that it speaks the protocol. The client answers with a [ClientLoginPacket].
+  ///
+  /// @param uuid the player that registered the channel
+  protected void startHandshake(UUID uuid) {
+    this.sendHandshake(uuid, new ServerHelloPacket());
+  }
+
   /// Completes the handshake: answers the client's login with a [ServerLoginPacket], which starts a
   /// new session, and then announces the session through the platform's session start event.
   ///
@@ -125,7 +137,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
 
     this.players.put(sender, player);
-    this.send(sender, new ServerLoginPacket());
+    this.sendHandshake(sender, new ServerLoginPacket());
     this.callSessionStartEvent(player);
   }
 
@@ -170,8 +182,8 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
 
   /// Sends a packet to a player. Players without a protocol session are skipped.
   ///
-  /// Packets that make up the session lifecycle ([ServerLoginPacket], [GrantPermissionPacket]
-  /// and [RevokePermissionPacket]) cannot be sent directly, because the service has to keep
+  /// Packets that make up the handshake or the session lifecycle ([ServerHelloPacket],
+  /// [ServerLoginPacket], [GrantPermissionPacket] and [RevokePermissionPacket]) cannot be sent directly, because the service has to keep
   /// track of what the client knows. Use [#grantPermission] and [#revokePermission] instead.
   ///
   /// @param recipient the UUID of the receiving player
@@ -179,7 +191,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   /// @throws IllegalArgumentException if the packet is not meant to be sent by servers,
   ///                                  or is managed by the session lifecycle
   public void sendPacket(UUID recipient, Packet packet) {
-    if (packet instanceof ServerLoginPacket
+    if (isHandshakePacket(packet.getClass())
       || packet instanceof GrantPermissionPacket
       || packet instanceof RevokePermissionPacket) {
       throw new IllegalArgumentException(
@@ -197,6 +209,12 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
   }
 
-  /// Delivers an already validated packet to a player over the platform's plugin channel.
+  /// Delivers an already validated packet to a player over the platform's plugin channel,
+  /// firing the platform's cancellable send event first.
   protected abstract void dispatch(Player player, Packet packet);
+
+  /// Delivers a handshake packet to an online player over the platform's plugin channel.
+  /// The player may not have a session yet, and the platform's send event is not fired,
+  /// because the handshake cannot be cancelled.
+  protected abstract void sendHandshake(UUID recipient, Packet packet);
 }

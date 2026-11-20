@@ -6,6 +6,7 @@ import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import com.mcpk.protocol.core.packet.GrantPermissionPacket;
 import com.mcpk.protocol.core.packet.RevokePermissionPacket;
+import com.mcpk.protocol.core.packet.ServerHelloPacket;
 import com.mcpk.protocol.core.packet.ServerLoginPacket;
 import org.jspecify.annotations.Nullable;
 
@@ -64,15 +65,11 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     this.dispatch(packet);
   }
 
-  /// Starts the handshake with the current server. Platforms call this whenever the client joins a
-  /// server, including a backend switch behind a proxy. Ends the current session, since nothing from
-  /// an earlier server is valid anymore; the server starts a new one in response.
-  protected void login() {
-    this.endSession();
-    this.dispatch(new ClientLoginPacket(ParkourProtocol.VERSION));
-  }
-
   /// Ends the current session, if any. Platforms call this when the client disconnects.
+  ///
+  /// Platforms do not start the handshake themselves: the server greets the client with a
+  /// [ServerHelloPacket] once the client registered the plugin channel, which platforms do by
+  /// registering a receiver for it.
   protected void endSession() {
     this.session = null;
   }
@@ -88,11 +85,19 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// Delivers an already validated packet to the current server over the platform's plugin channel.
   protected abstract void dispatch(Packet packet);
 
-  /// Handles a received packet. The handshake is processed internally; every other packet
+  /// Handles a received packet. The handshake is processed internally: the client answers a
+  /// [ServerHelloPacket] with its [ClientLoginPacket] and starts a session on the
+  /// [ServerLoginPacket]. Every other packet
   /// updates the session and is then dispatched to all handlers registered for its type.
   /// Packets received outside a session are dropped.
   @SuppressWarnings({"unchecked", "rawtypes"})
   protected void handleIncoming(Packet packet) {
+    if (packet instanceof ServerHelloPacket) {
+      // A new handshake; nothing from an earlier server or session is valid anymore.
+      this.endSession();
+      this.dispatch(new ClientLoginPacket(ParkourProtocol.VERSION));
+      return;
+    }
     if (packet instanceof ServerLoginPacket) {
       ClientSession started = new ClientSession();
       this.session = started;
@@ -118,6 +123,8 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
 
   /// @return whether the packet type belongs to the internal handshake
   private static boolean isHandshakePacket(Class<? extends Packet> packetClass) {
-    return packetClass == ClientLoginPacket.class || packetClass == ServerLoginPacket.class;
+    return packetClass == ServerHelloPacket.class
+      || packetClass == ClientLoginPacket.class
+      || packetClass == ServerLoginPacket.class;
   }
 }
