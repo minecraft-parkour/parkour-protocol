@@ -5,6 +5,7 @@ import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import com.mcpk.protocol.core.model.BoundingBox;
 import com.mcpk.protocol.core.model.DoubleVec3;
+import com.mcpk.protocol.core.model.LandingBlockMode;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -21,6 +22,7 @@ public final class AddLandingBlockPacket implements ClientboundPacket {
   /// Should be persisted by the client, so the server can remove it later on.
   private UUID id;
   private BoundingBox boundingBox;
+  private LandingBlockMode mode;
 
   /// {@inheritDoc}
   @Override
@@ -34,6 +36,8 @@ public final class AddLandingBlockPacket implements ClientboundPacket {
     writer.writeDouble(this.boundingBox.getMax().getX());
     writer.writeDouble(this.boundingBox.getMax().getY());
     writer.writeDouble(this.boundingBox.getMax().getZ());
+
+    writer.writeVarInt(this.mode.ordinal());
   }
 
   /// {@inheritDoc}
@@ -45,5 +49,12 @@ public final class AddLandingBlockPacket implements ClientboundPacket {
       new DoubleVec3(reader.readDouble(), reader.readDouble(), reader.readDouble()),
       new DoubleVec3(reader.readDouble(), reader.readDouble(), reader.readDouble())
     );
+
+    int mode = reader.readVarInt();
+    LandingBlockMode[] modes = LandingBlockMode.values();
+    if (mode < 0 || mode >= modes.length) {
+      throw new IllegalArgumentException("Invalid landing block mode: " + mode);
+    }
+    this.mode = modes[mode];
   }
 }

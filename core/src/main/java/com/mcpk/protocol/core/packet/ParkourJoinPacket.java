@@ -6,7 +6,7 @@ import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import com.mcpk.protocol.core.model.BoundingBox;
 import com.mcpk.protocol.core.model.DoubleVec3;
-import com.mcpk.protocol.core.model.TriggerMode;
+import com.mcpk.protocol.core.model.IntersectionType;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,7 +24,7 @@ public final class ParkourJoinPacket implements ClientboundPacket {
   /// The box the player has to reach to finish the parkour.
   private BoundingBox finish;
   /// Determines when the player counts as having reached the [#finish] box.
-  private TriggerMode finishTriggerMode;
+  private IntersectionType intersectionType;
   /// The player's personal best on this parkour in ticks, or `null` if they have not finished it yet.
   private @Nullable Long personalBest;
 
@@ -35,12 +35,12 @@ public final class ParkourJoinPacket implements ClientboundPacket {
     this.startPosition = readVec3(reader);
     this.finish = new BoundingBox(readVec3(reader), readVec3(reader));
 
-    int triggerMode = reader.readVarInt();
-    TriggerMode[] modes = TriggerMode.values();
-    if (triggerMode < 0 || triggerMode >= modes.length) {
-      throw new MalformedPacketException("Unknown trigger mode: " + triggerMode);
+    int intersectionType = reader.readVarInt();
+    IntersectionType[] modes = IntersectionType.values();
+    if (intersectionType < 0 || intersectionType >= modes.length) {
+      throw new MalformedPacketException("Unknown intersection type: " + intersectionType);
     }
-    this.finishTriggerMode = modes[triggerMode];
+    this.intersectionType = modes[intersectionType];
 
     this.personalBest = reader.readNullable(reader::readLong);
   }
@@ -53,7 +53,7 @@ public final class ParkourJoinPacket implements ClientboundPacket {
     writeVec3(writer, this.finish.getMin());
     writeVec3(writer, this.finish.getMax());
 
-    writer.writeVarInt(this.finishTriggerMode.ordinal());
+    writer.writeVarInt(this.intersectionType.ordinal());
 
     writer.writeNullable(this.personalBest, writer::writeLong);
   }
