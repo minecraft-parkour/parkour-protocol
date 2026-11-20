@@ -1,12 +1,17 @@
 package com.mcpk.protocol.core;
 
+import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
-import com.mcpk.protocol.core.packet.ClientLoginPacket;
-import com.mcpk.protocol.core.packet.ParkourJoinPacket;
+import com.mcpk.protocol.core.packet.clientbound.*;
+import com.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
+import com.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
+import com.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
+import com.mcpk.protocol.core.packet.*;
 import lombok.RequiredArgsConstructor;
 
 import java.lang.reflect.Constructor;
+import java.nio.BufferUnderflowException;
 import java.util.*;
 
 /// Maintains the packet registry and handles serialization of outgoing packets
@@ -21,19 +26,34 @@ public final class ParkourProtocol {
   /// increased when a protocol-level change makes compatibility checks necessary.
   public static final int VERSION = 1;
 
+  /// Checks whether a peer speaking the given protocol version can communicate with this library.
+  /// Currently only the exact same version is supported.
+  ///
+  /// @param version the protocol version announced by the peer
+  /// @return whether the version is supported
+  public static boolean isSupportedVersion(int version) {
+    return version == VERSION;
+  }
+
   private final Map<Integer, PacketRegistration<?>> byId = new HashMap<>();
-  private final Map<Class<? extends Packet>, PacketRegistration<?>> byClass = new HashMap<>();
+  private final Map<Class<? extends WirePacket>, PacketRegistration<?>> byClass = new HashMap<>();
 
   ParkourProtocol() {
-    this.register(0, ClientLoginPacket.class, PacketFlow.C2S);
-    this.register(1, ParkourJoinPacket.class, PacketFlow.S2C);
+    this.register(0, ServerHelloPacket.class);
+    this.register(1, ClientLoginPacket.class);
+    this.register(2, ServerLoginPacket.class);
+    this.register(3, GrantPermissionPacket.class);
+    this.register(4, RevokePermissionPacket.class);
+    this.register(5, ParkourJoinPacket.class);
+    this.register(6, AddLandingBlockPacket.class);
+    this.register(7, RemoveLandingBlockPacket.class);
   }
 
   /// Serializes a packet into a byte array ready for transmission.
   /// Writes the packet's registered id as a varint, followed by the packet's own data.
   /// @param packet the packet to serialize
   /// @return the encoded byte array
-  public byte[] serialize(Packet packet) {
+  public byte[] serialize(WirePacket packet) {
     PacketWriter writer = new PacketWriter();
     int id = this.byClass.get(packet.getClass()).id;
     writer.writeVarInt(id);
@@ -46,30 +66,36 @@ public final class ParkourProtocol {
   /// packet type, and populates it by reading the remaining bytes.
   /// @param data the byte array to deserialize
   /// @return the deserialized packet
-  public Packet deserialize(byte[] data) {
-    PacketReader reader = new PacketReader(data);
-    int id = reader.readVarInt();
-    Packet packet = this.byId.get(id).newInstance();
-    packet.read(reader);
-    return packet;
+  /// @throws MalformedPacketException if the packet id is unknown or the data is truncated or invalid
+  public WirePacket deserialize(byte[] data) {
+    try {
+      PacketReader reader = new PacketReader(data);
+      int id = reader.readVarInt();
+
+      PacketRegistration<?> registration = this.byId.get(id);
+      if (registration == null) {
+        throw new MalformedPacketException("Unknown packet id: " + id);
+      }
+
+      WirePacket packet = registration.newInstance();
+      packet.read(reader);
+      return packet;
+    } catch (BufferUnderflowException e) {
+      throw new MalformedPacketException("Packet data is truncated");
+    }
   }
 
-  public PacketFlow getExpectedFlow(Class<? extends Packet> packetClass) {
-    return this.byClass.get(packetClass).flow;
-  }
-
-  private <P extends Packet> void register(int id, Class<P> packetClass, PacketFlow flow) {
-    PacketRegistration<P> registration = new PacketRegistration<>(id, packetClass, flow);
+  private <P extends WirePacket> void register(int id, Class<P> packetClass) {
+    PacketRegistration<P> registration = new PacketRegistration<>(id, packetClass);
     this.byId.put(id, registration);
     this.byClass.put(packetClass, registration);
   }
 
   @RequiredArgsConstructor
-  private static class PacketRegistration<P extends Packet> {
+  private static class PacketRegistration<P extends WirePacket> {
 
     private final int id;
     private final Class<P> packetClass;
-    private final PacketFlow flow;
 
     P newInstance() {
       try {

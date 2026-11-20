@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /// Utility class for serializing packet data into a dynamically growing [ByteBuffer],
@@ -79,6 +80,12 @@ public class PacketWriter {
     if (value != null) {
       writer.accept(value);
     }
+  }
+
+  public void writeUUID(UUID value) {
+    this.ensureSize(16);
+    this.buffer.putLong(value.getMostSignificantBits());
+    this.buffer.putLong(value.getLeastSignificantBits());
   }
 
   private void ensureSize(int length) {

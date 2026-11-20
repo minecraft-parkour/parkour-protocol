@@ -5,10 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Supplier;
 
 /// Utility class for decoding primitives and more complex values from a [ByteBuffer].
@@ -94,6 +91,10 @@ public class PacketReader {
 
   public <T> @Nullable T readNullable(Supplier<T> reader) {
     return this.readBoolean() ? reader.get() : null;
+  }
+
+  public UUID readUUID() {
+    return new UUID(this.readLong(), this.readLong());
   }
 
   // Java 19+ has HashSet.newHashSet() to handle this
