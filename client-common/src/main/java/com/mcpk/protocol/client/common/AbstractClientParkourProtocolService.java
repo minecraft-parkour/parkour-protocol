@@ -77,6 +77,14 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     this.session = null;
   }
 
+  /// Called after the server completed the handshake and a new session started, on the thread
+  /// that handles incoming packets. At this point the server supports the client's protocol version.
+  /// Platforms may override this, e.g. to inform the player; the default does nothing.
+  ///
+  /// @param session the session that just started
+  protected void onSessionStart(ClientSession session) {
+  }
+
   /// Delivers an already validated packet to the current server over the platform's plugin channel.
   protected abstract void dispatch(Packet packet);
 
@@ -86,7 +94,9 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   @SuppressWarnings({"unchecked", "rawtypes"})
   protected void handleIncoming(Packet packet) {
     if (packet instanceof ServerLoginPacket) {
-      this.session = new ClientSession();
+      ClientSession started = new ClientSession();
+      this.session = started;
+      this.onSessionStart(started);
       return;
     }
 
