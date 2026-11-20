@@ -9,8 +9,8 @@ import lombok.*;
 ///
 /// This packet acts as the initial protocol handshake between the client and
 /// the server. A client should send it before sending any other protocol-specific
-/// packets. Once received and accepted by the server, the sender may be registered
-/// as a protocol-capable player.
+/// packets. Once received and accepted by the server, the sender is registered
+/// as a protocol-capable player and the server answers with a [ServerLoginPacket].
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter

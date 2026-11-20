@@ -1,6 +1,6 @@
 package com.mcpk.protocol.server.minestom;
 
-import com.mcpk.protocol.server.common.ProtocolLogger;
+import com.mcpk.protocol.core.ProtocolLogger;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;

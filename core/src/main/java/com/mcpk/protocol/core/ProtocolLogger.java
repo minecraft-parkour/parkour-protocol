@@ -1,11 +1,11 @@
-package com.mcpk.protocol.server.common;
+package com.mcpk.protocol.core;
 
 import org.jspecify.annotations.Nullable;
 
-/// Platform-agnostic logger used by the shared server code.
+/// Platform-agnostic logger used by the shared protocol code.
 ///
-/// Each server platform provides an implementation backed by its own logging system,
-/// so messages end up in the server's regular log output.
+/// Each platform provides an implementation backed by its own logging system,
+/// so messages end up in the platform's regular log output.
 public interface ProtocolLogger {
 
   void info(String message);

@@ -1,14 +1,15 @@
 package com.mcpk.protocol.client.fabric;
 
 import com.mcpk.protocol.client.common.AbstractClientParkourProtocolService;
+import com.mcpk.protocol.core.ProtocolLogger;
 import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import org.slf4j.LoggerFactory;
 
 /// Fabric implementation of the client-side Parkour Protocol service.
 ///
@@ -17,13 +18,15 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 ///
 /// ```java
 /// ParkourProtocolService.get().registerHandler(ParkourJoinPacket.class, packet -> ...);
+/// boolean macros = ParkourProtocolService.get().hasPermission(CommonPermissions.EXECUTE_MACROS);
 /// ```
-@Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings("unused")
 public final class ParkourProtocolService extends AbstractClientParkourProtocolService {
 
   private static final ParkourProtocolService INSTANCE = new ParkourProtocolService();
+
+  private final ProtocolLogger logger = new Slf4jProtocolLogger(LoggerFactory.getLogger(ParkourProtocolService.class));
 
   /// @return the singleton service instance
   public static ParkourProtocolService get() {
@@ -44,17 +47,26 @@ public final class ParkourProtocolService extends AbstractClientParkourProtocolS
     ClientPlayNetworking.registerGlobalReceiver(ParkourPacketPayload.ID, INSTANCE::handleReceive);
     ClientPlayConnectionEvents.JOIN.register(
       (handler, sender, client) -> INSTANCE.onJoin());
+    ClientPlayConnectionEvents.DISCONNECT.register(
+      (handler, client) -> INSTANCE.endSession());
   }
 
   private void onJoin() {
+    // The server starts a new session in response; nothing from an earlier connection is valid anymore.
+    this.endSession();
     this.sendPacket(new ClientLoginPacket(ParkourProtocol.VERSION));
+  }
+
+  @Override
+  protected ProtocolLogger logger() {
+    return this.logger;
   }
 
   private void handleReceive(ParkourPacketPayload payload, ClientPlayNetworking.Context context) {
     try {
       this.handleIncoming(this.protocol.deserialize(payload.data()));
     } catch (Exception e) {
-      log.warn("Failed to handle incoming parkour protocol packet", e);
+      this.logger.error("Failed to handle incoming parkour protocol packet", e);
     }
   }
 }
