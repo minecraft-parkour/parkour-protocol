@@ -22,6 +22,15 @@ public final class ParkourProtocol {
   /// increased when a protocol-level change makes compatibility checks necessary.
   public static final int VERSION = 1;
 
+  /// Checks whether a peer speaking the given protocol version can communicate with this library.
+  /// Currently only the exact same version is supported.
+  ///
+  /// @param version the protocol version announced by the peer
+  /// @return whether the version is supported
+  public static boolean isSupportedVersion(int version) {
+    return version == VERSION;
+  }
+
   private final Map<Integer, PacketRegistration<?>> byId = new HashMap<>();
   private final Map<Class<? extends Packet>, PacketRegistration<?>> byClass = new HashMap<>();
 

@@ -168,7 +168,8 @@ Each packet consists of a unique identifier and its data.
 The `ClientLoginPacket` and `ServerLoginPacket` form the handshake between the client and the server.
 The handshake is handled by the libraries themselves: these packets cannot be sent, handled or cancelled by mods and plugins.
 The `ClientLoginPacket` tells the server the protocol version the client speaks.
-The server answers with a `ServerLoginPacket`, which starts a session.
+If the server supports that version, it answers with a `ServerLoginPacket`, which starts a session.
+Otherwise it does not answer, and the client is treated like one without the protocol.
 On receipt, the client discards everything from any previous session.
 All other server packets are only valid within a session and are dropped by the client otherwise.
 A session ends when the client disconnects or the server sends a new `ServerLoginPacket`.

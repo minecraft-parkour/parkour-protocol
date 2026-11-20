@@ -2,6 +2,7 @@ package com.mcpk.protocol.server.common;
 
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
 import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import com.mcpk.protocol.core.packet.GrantPermissionPacket;
@@ -106,7 +107,18 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   /// new session, and then announces the session through the platform's session start event.
   ///
   /// Any previous session of the same player is replaced, discarding its permissions.
+  /// A client speaking an unsupported protocol version is not answered and gets no session,
+  /// so it is treated like a client without the protocol.
   private void handleLogin(ClientLoginPacket packet, UUID sender) {
+    // The client discards its session before logging in, so a previous one is over either way.
+    this.players.remove(sender);
+
+    if (!ParkourProtocol.isSupportedVersion(packet.getProtocolVersion())) {
+      this.logger().warn("Rejecting parkour protocol login from " + sender + ": unsupported protocol version "
+        + packet.getProtocolVersion() + " (server speaks " + ParkourProtocol.VERSION + ")");
+      return;
+    }
+
     Player player = this.createPlayer(packet, sender);
     if (player == null) {
       return;
