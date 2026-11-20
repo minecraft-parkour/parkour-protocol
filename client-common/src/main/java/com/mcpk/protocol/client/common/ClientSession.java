@@ -1,8 +1,8 @@
 package com.mcpk.protocol.client.common;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /// The state of one protocol session with a server.
 ///
@@ -11,7 +11,8 @@ import java.util.Set;
 /// disconnects or the server starts a new session. Nothing carries over between sessions.
 public final class ClientSession {
 
-  private final Set<String> permissions = new HashSet<>();
+  // Concurrent, because packets may update the session while the game thread queries it.
+  private final Set<String> permissions = ConcurrentHashMap.newKeySet();
 
   ClientSession() {
   }

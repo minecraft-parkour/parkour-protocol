@@ -12,10 +12,12 @@ import com.mcpk.protocol.core.packet.RevokePermissionPacket;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class AbstractClientParkourProtocolService extends AbstractParkourProtocolService {
 
-  private final Map<Class<? extends Packet>, Set<PacketHandler<? extends Packet>>> handlers = new HashMap<>();
+  // Concurrent, because mods may register handlers while packets arrive on the network thread.
+  private final Map<Class<? extends Packet>, Set<PacketHandler<? extends Packet>>> handlers = new ConcurrentHashMap<>();
 
   private volatile @Nullable ClientSession session;
 
@@ -32,7 +34,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// @param packetClass the class of the packet to handle
   /// @param handler     the handler to invoke when a packet of that type is received
   public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
-    handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
+    handlers.computeIfAbsent(packetClass, k -> ConcurrentHashMap.newKeySet()).add(handler);
   }
 
   /// @return the current session, or `null` if the server has not started one

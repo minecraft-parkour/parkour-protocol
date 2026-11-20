@@ -13,13 +13,15 @@ import com.mcpk.protocol.core.packet.RevokePermissionPacket;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @SuppressWarnings("unused")
 public abstract class AbstractServerParkourProtocolService<Player extends AbstractParkourPlayer<?>>
   extends AbstractParkourProtocolService {
 
-  private final Map<Class<? extends Packet>, Set<PacketHandler<? extends Packet>>> handlers = new HashMap<>();
-  private final Map<UUID, Player> players = new HashMap<>();
+  // Concurrent, because platforms like Minestom handle players on several threads.
+  private final Map<Class<? extends Packet>, Set<PacketHandler<? extends Packet>>> handlers = new ConcurrentHashMap<>();
+  private final Map<UUID, Player> players = new ConcurrentHashMap<>();
 
   protected boolean initialized;
 
@@ -44,7 +46,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   ///
   /// The handshake is handled by the service itself; listen for the platform's session start event instead.
   public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
-    handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
+    handlers.computeIfAbsent(packetClass, k -> ConcurrentHashMap.newKeySet()).add(handler);
   }
 
   /// Deserializes raw plugin message data received from a client.

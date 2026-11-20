@@ -5,9 +5,9 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /// A protocol-capable player and the state of their protocol session.
 ///
@@ -22,7 +22,7 @@ public abstract class AbstractParkourPlayer<T> {
   private final UUID uuid;
 
   @Getter(AccessLevel.NONE)
-  private final Set<String> permissions = new HashSet<>();
+  private final Set<String> permissions = ConcurrentHashMap.newKeySet();
 
   /// @return an unmodifiable view of the permissions granted in this session
   public Set<String> getPermissions() {
