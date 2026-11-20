@@ -175,19 +175,19 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
 
   /// Sends a packet to a player. Players without a protocol session are skipped.
   ///
-  /// Permission packets ([GrantPermissionPacket] and [RevokePermissionPacket]) cannot be sent
-  /// directly, because the service has to keep track of what the client knows.
-  /// Use [#grantPermission] and [#revokePermission] instead.
+  /// Sending a [GrantPermissionPacket] or [RevokePermissionPacket] is the same as calling
+  /// [#grantPermission] or [#revokePermission], so the service keeps track of what the client holds.
   ///
   /// @param recipient the UUID of the receiving player
   /// @param packet    the packet to send
-  /// @throws IllegalArgumentException if the packet is managed by the session lifecycle
   public void sendPacket(UUID recipient, ClientboundPacket packet) {
-    if (packet instanceof GrantPermissionPacket || packet instanceof RevokePermissionPacket) {
-      throw new IllegalArgumentException(
-        "Packet " + packet.getClass().getSimpleName() + " is managed by the session lifecycle and cannot be sent directly");
+    if (packet instanceof GrantPermissionPacket) {
+      this.grantPermission(recipient, ((GrantPermissionPacket) packet).getPermission());
+    } else if (packet instanceof RevokePermissionPacket) {
+      this.revokePermission(recipient, ((RevokePermissionPacket) packet).getPermission());
+    } else {
+      this.send(recipient, packet);
     }
-    this.send(recipient, packet);
   }
 
   private void send(UUID recipient, ClientboundPacket packet) {
