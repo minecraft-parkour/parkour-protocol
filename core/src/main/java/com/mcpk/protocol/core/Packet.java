@@ -1,13 +1,8 @@
 package com.mcpk.protocol.core;
 
-import com.mcpk.protocol.core.io.PacketReader;
-import com.mcpk.protocol.core.io.PacketWriter;
-
-public interface Packet {
-
-  /// Reads packet data from provided the `reader`.
-  void read(PacketReader reader);
-
-  /// Writes packet data excluding the packet id to the provided `writer`.
-  void write(PacketWriter writer);
+/// A packet that mods and plugins can send and handle.
+///
+/// Every packet except the handshake is one. The handshake is performed by the libraries
+/// themselves and its packets are plain [WirePacket]s.
+public interface Packet extends WirePacket {
 }

@@ -1,6 +1,6 @@
-package com.mcpk.protocol.core.packet;
+package com.mcpk.protocol.core.handshake;
 
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 
@@ -10,7 +10,7 @@ import com.mcpk.protocol.core.io.PacketWriter;
 /// Registering the channel is how a client announces that it speaks the protocol. Only then
 /// does every server platform deliver messages on the channel, so the server waits for it
 /// instead of the client logging in on its own. The client answers with a [ClientLoginPacket].
-public final class ServerHelloPacket implements Packet {
+public final class ServerHelloPacket implements WirePacket {
 
   /// {@inheritDoc}
   @Override

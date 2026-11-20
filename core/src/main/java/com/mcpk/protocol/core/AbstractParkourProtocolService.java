@@ -17,7 +17,7 @@ public abstract class AbstractParkourProtocolService {
   /// @return the logger backed by the platform's logging system
   protected abstract ProtocolLogger logger();
 
-  protected void ensurePacketFlow(Packet packet) {
+  protected void ensurePacketFlow(WirePacket packet) {
     PacketFlow expected = this.side == Side.Server ? PacketFlow.S2C : PacketFlow.C2S;
     if (this.protocol.getExpectedFlow(packet.getClass()) != expected) {
       throw new IllegalArgumentException(

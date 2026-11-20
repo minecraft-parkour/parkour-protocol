@@ -1,6 +1,6 @@
-package com.mcpk.protocol.core.packet;
+package com.mcpk.protocol.core.handshake;
 
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import lombok.*;
@@ -12,7 +12,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
-public final class ClientLoginPacket implements Packet {
+public final class ClientLoginPacket implements WirePacket {
 
   /// Describes the version of the packet protocol spoken by the client
   private int protocolVersion;

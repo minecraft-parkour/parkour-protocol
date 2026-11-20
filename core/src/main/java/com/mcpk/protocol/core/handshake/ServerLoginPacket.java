@@ -1,6 +1,6 @@
-package com.mcpk.protocol.core.packet;
+package com.mcpk.protocol.core.handshake;
 
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 
@@ -12,7 +12,7 @@ import com.mcpk.protocol.core.io.PacketWriter;
 ///
 /// Because the server decides when a session begins, a client moved between backend
 /// servers behind a proxy is reset as soon as the new backend completes the handshake.
-public final class ServerLoginPacket implements Packet {
+public final class ServerLoginPacket implements WirePacket {
 
   /// {@inheritDoc}
   @Override

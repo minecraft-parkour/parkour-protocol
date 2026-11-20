@@ -1,8 +1,9 @@
 package com.mcpk.protocol.server.bukkit;
 
-import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.core.handshake.ClientLoginPacket;
 import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.ParkourProtocol;
+import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.server.bukkit.event.ParkourPacketReceiveEvent;
 import com.mcpk.protocol.server.bukkit.event.ParkourPacketSendEvent;
 import com.mcpk.protocol.server.bukkit.event.ParkourSessionStartEvent;
@@ -100,7 +101,7 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected void sendHandshake(UUID recipient, Packet packet) {
+  protected void sendHandshake(UUID recipient, WirePacket packet) {
     Player bukkitPlayer = Bukkit.getPlayer(recipient);
     if (bukkitPlayer != null) {
       bukkitPlayer.sendPluginMessage(this.plugin, ParkourProtocol.MESSENGER_CHANNEL, this.protocol.serialize(packet));
@@ -120,14 +121,14 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   private void handlePluginMessage(String channel, Player player, byte[] data) {
-    Packet packet = this.decode(data, player.getName());
+    WirePacket packet = this.decode(data, player.getName());
     if (packet == null) {
       return;
     }
 
-    // The handshake cannot be cancelled, so it bypasses the receive event.
-    if (!isHandshakePacket(packet.getClass())) {
-      ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent(packet, player);
+    // Handshake packets are no Packets, so they never reach the cancellable receive event.
+    if (packet instanceof Packet) {
+      ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent((Packet) packet, player);
       Bukkit.getPluginManager().callEvent(event);
       if (event.isCancelled()) {
         return;

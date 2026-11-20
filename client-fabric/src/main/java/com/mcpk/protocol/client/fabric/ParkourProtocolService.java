@@ -2,7 +2,7 @@ package com.mcpk.protocol.client.fabric;
 
 import com.mcpk.protocol.client.common.AbstractClientParkourProtocolService;
 import com.mcpk.protocol.core.ProtocolLogger;
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.WirePacket;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -32,7 +32,7 @@ public final class ParkourProtocolService extends AbstractClientParkourProtocolS
   }
 
   @Override
-  protected void dispatch(Packet packet) {
+  protected void dispatch(WirePacket packet) {
     ClientPlayNetworking.send(new ParkourPacketPayload(this.protocol.serialize(packet)));
   }
 

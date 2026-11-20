@@ -7,7 +7,7 @@ import java.util.Set;
 /// The state of one protocol session with a server.
 ///
 /// A session starts when the server sends a
-/// [com.mcpk.protocol.core.packet.ServerLoginPacket] and ends when the client
+/// [com.mcpk.protocol.core.handshake.ServerLoginPacket] and ends when the client
 /// disconnects or the server starts a new session. Nothing carries over between sessions.
 public final class ClientSession {
 

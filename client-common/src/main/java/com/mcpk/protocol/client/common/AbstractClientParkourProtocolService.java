@@ -3,11 +3,12 @@ package com.mcpk.protocol.client.common;
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
 import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.ParkourProtocol;
-import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.core.WirePacket;
+import com.mcpk.protocol.core.handshake.ClientLoginPacket;
+import com.mcpk.protocol.core.handshake.ServerHelloPacket;
+import com.mcpk.protocol.core.handshake.ServerLoginPacket;
 import com.mcpk.protocol.core.packet.GrantPermissionPacket;
 import com.mcpk.protocol.core.packet.RevokePermissionPacket;
-import com.mcpk.protocol.core.packet.ServerHelloPacket;
-import com.mcpk.protocol.core.packet.ServerLoginPacket;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
@@ -30,12 +31,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// The handshake is handled by the service itself.
   /// @param packetClass the class of the packet to handle
   /// @param handler     the handler to invoke when a packet of that type is received
-  /// @throws IllegalArgumentException if the packet is part of the handshake
   public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
-    if (isHandshakePacket(packetClass)) {
-      throw new IllegalArgumentException(
-        "Packet " + packetClass.getSimpleName() + " is part of the handshake and handled by the service");
-    }
     handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
   }
 
@@ -54,13 +50,8 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// Serializes the given packet and sends it to the current server.
   ///
   /// @param packet the packet to send; must be a client-to-server packet
-  /// @throws IllegalArgumentException if the packet is not meant to be sent by clients,
-  ///                                  or is part of the handshake
+  /// @throws IllegalArgumentException if the packet is not meant to be sent by clients
   public void sendPacket(Packet packet) {
-    if (isHandshakePacket(packet.getClass())) {
-      throw new IllegalArgumentException(
-        "Packet " + packet.getClass().getSimpleName() + " is part of the handshake and cannot be sent directly");
-    }
     this.ensurePacketFlow(packet);
     this.dispatch(packet);
   }
@@ -83,7 +74,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   }
 
   /// Delivers an already validated packet to the current server over the platform's plugin channel.
-  protected abstract void dispatch(Packet packet);
+  protected abstract void dispatch(WirePacket packet);
 
   /// Handles a received packet. The handshake is processed internally: the client answers a
   /// [ServerHelloPacket] with its [ClientLoginPacket] and starts a session on the
@@ -91,7 +82,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// updates the session and is then dispatched to all handlers registered for its type.
   /// Packets received outside a session are dropped.
   @SuppressWarnings({"unchecked", "rawtypes"})
-  protected void handleIncoming(Packet packet) {
+  protected void handleIncoming(WirePacket packet) {
     if (packet instanceof ServerHelloPacket) {
       // A new handshake; nothing from an earlier server or session is valid anymore.
       this.endSession();
@@ -102,6 +93,11 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
       ClientSession started = new ClientSession();
       this.session = started;
       this.onSessionStart(started);
+      return;
+    }
+
+    if (!(packet instanceof Packet)) {
+      this.logger().warn("Ignoring unexpected " + packet.getClass().getSimpleName());
       return;
     }
 
@@ -116,15 +112,9 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
       current.revokePermission(((RevokePermissionPacket) packet).getPermission());
     }
 
+    Packet received = (Packet) packet;
     Set<PacketHandler<? extends Packet>> matching =
-      this.handlers.getOrDefault(packet.getClass(), Collections.emptySet());
-    matching.forEach(handler -> ((PacketHandler) handler).handle(packet));
-  }
-
-  /// @return whether the packet type belongs to the internal handshake
-  private static boolean isHandshakePacket(Class<? extends Packet> packetClass) {
-    return packetClass == ServerHelloPacket.class
-      || packetClass == ClientLoginPacket.class
-      || packetClass == ServerLoginPacket.class;
+      this.handlers.getOrDefault(received.getClass(), Collections.emptySet());
+    matching.forEach(handler -> ((PacketHandler) handler).handle(received));
   }
 }

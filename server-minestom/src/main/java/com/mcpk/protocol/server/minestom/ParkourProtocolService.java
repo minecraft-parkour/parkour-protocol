@@ -2,7 +2,8 @@ package com.mcpk.protocol.server.minestom;
 
 import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.Packet;
-import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.core.WirePacket;
+import com.mcpk.protocol.core.handshake.ClientLoginPacket;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
 import com.mcpk.protocol.core.ProtocolLogger;
 import com.mcpk.protocol.server.minestom.event.ParkourPacketReceiveEvent;
@@ -77,7 +78,7 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected void sendHandshake(UUID recipient, Packet packet) {
+  protected void sendHandshake(UUID recipient, WirePacket packet) {
     Player minestomPlayer = MinecraftServer.getConnectionManager().getOnlinePlayerByUuid(recipient);
     if (minestomPlayer != null) {
       minestomPlayer.sendPluginMessage(ParkourProtocol.MESSENGER_CHANNEL, this.protocol.serialize(packet));
@@ -93,21 +94,21 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
       return;
     }
 
-    Packet packet = this.decode(event.getMessage(), event.getPlayer().getUsername());
+    WirePacket packet = this.decode(event.getMessage(), event.getPlayer().getUsername());
     if (packet == null) {
       return;
     }
 
     Runnable handle = () -> this.handleIncoming(packet, event.getPlayer().getUuid());
 
-    // The handshake cannot be cancelled, so it bypasses the receive event.
-    if (isHandshakePacket(packet.getClass())) {
+    // Handshake packets are no Packets, so they never reach the cancellable receive event.
+    if (!(packet instanceof Packet)) {
       handle.run();
       return;
     }
 
     MinecraftServer.getGlobalEventHandler().callCancellable(
-      new ParkourPacketReceiveEvent(packet, event.getPlayer()), handle);
+      new ParkourPacketReceiveEvent((Packet) packet, event.getPlayer()), handle);
   }
 
   /// Minestom does not track which channels a client registered, so the service watches

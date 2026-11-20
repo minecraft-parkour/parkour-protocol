@@ -1,6 +1,6 @@
 package com.mcpk.protocol.server.minestom;
 
-import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.core.handshake.ClientLoginPacket;
 import com.mcpk.protocol.server.common.AbstractParkourPlayer;
 import net.minestom.server.entity.Player;
 

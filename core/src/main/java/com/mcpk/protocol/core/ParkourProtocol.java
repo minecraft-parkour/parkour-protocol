@@ -3,6 +3,9 @@ package com.mcpk.protocol.core;
 import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
+import com.mcpk.protocol.core.handshake.ClientLoginPacket;
+import com.mcpk.protocol.core.handshake.ServerHelloPacket;
+import com.mcpk.protocol.core.handshake.ServerLoginPacket;
 import com.mcpk.protocol.core.packet.*;
 import lombok.RequiredArgsConstructor;
 
@@ -32,7 +35,7 @@ public final class ParkourProtocol {
   }
 
   private final Map<Integer, PacketRegistration<?>> byId = new HashMap<>();
-  private final Map<Class<? extends Packet>, PacketRegistration<?>> byClass = new HashMap<>();
+  private final Map<Class<? extends WirePacket>, PacketRegistration<?>> byClass = new HashMap<>();
 
   ParkourProtocol() {
     this.register(0, ServerHelloPacket.class, PacketFlow.S2C);
@@ -49,7 +52,7 @@ public final class ParkourProtocol {
   /// Writes the packet's registered id as a varint, followed by the packet's own data.
   /// @param packet the packet to serialize
   /// @return the encoded byte array
-  public byte[] serialize(Packet packet) {
+  public byte[] serialize(WirePacket packet) {
     PacketWriter writer = new PacketWriter();
     int id = this.byClass.get(packet.getClass()).id;
     writer.writeVarInt(id);
@@ -63,7 +66,7 @@ public final class ParkourProtocol {
   /// @param data the byte array to deserialize
   /// @return the deserialized packet
   /// @throws MalformedPacketException if the packet id is unknown or the data is truncated or invalid
-  public Packet deserialize(byte[] data) {
+  public WirePacket deserialize(byte[] data) {
     try {
       PacketReader reader = new PacketReader(data);
       int id = reader.readVarInt();
@@ -73,7 +76,7 @@ public final class ParkourProtocol {
         throw new MalformedPacketException("Unknown packet id: " + id);
       }
 
-      Packet packet = registration.newInstance();
+      WirePacket packet = registration.newInstance();
       packet.read(reader);
       return packet;
     } catch (BufferUnderflowException e) {
@@ -81,18 +84,18 @@ public final class ParkourProtocol {
     }
   }
 
-  public PacketFlow getExpectedFlow(Class<? extends Packet> packetClass) {
+  public PacketFlow getExpectedFlow(Class<? extends WirePacket> packetClass) {
     return this.byClass.get(packetClass).flow;
   }
 
-  private <P extends Packet> void register(int id, Class<P> packetClass, PacketFlow flow) {
+  private <P extends WirePacket> void register(int id, Class<P> packetClass, PacketFlow flow) {
     PacketRegistration<P> registration = new PacketRegistration<>(id, packetClass, flow);
     this.byId.put(id, registration);
     this.byClass.put(packetClass, registration);
   }
 
   @RequiredArgsConstructor
-  private static class PacketRegistration<P extends Packet> {
+  private static class PacketRegistration<P extends WirePacket> {
 
     private final int id;
     private final Class<P> packetClass;

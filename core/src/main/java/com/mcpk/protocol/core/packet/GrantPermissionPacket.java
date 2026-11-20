@@ -9,7 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /// Grants a permission for the rest of the current session.
-/// Only valid within a session started by a [ServerLoginPacket].
+/// Only valid within a session started by a [com.mcpk.protocol.core.handshake.ServerLoginPacket].
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter

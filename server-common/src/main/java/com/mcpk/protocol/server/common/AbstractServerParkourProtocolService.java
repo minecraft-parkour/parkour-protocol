@@ -3,12 +3,13 @@ package com.mcpk.protocol.server.common;
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
 import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.ParkourProtocol;
+import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.core.exception.MalformedPacketException;
-import com.mcpk.protocol.core.packet.ClientLoginPacket;
+import com.mcpk.protocol.core.handshake.ClientLoginPacket;
+import com.mcpk.protocol.core.handshake.ServerHelloPacket;
+import com.mcpk.protocol.core.handshake.ServerLoginPacket;
 import com.mcpk.protocol.core.packet.GrantPermissionPacket;
 import com.mcpk.protocol.core.packet.RevokePermissionPacket;
-import com.mcpk.protocol.core.packet.ServerHelloPacket;
-import com.mcpk.protocol.core.packet.ServerLoginPacket;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
@@ -42,13 +43,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   /// Multiple handlers can be registered for the same packet type, and all will be invoked upon receipt.
   ///
   /// The handshake is handled by the service itself; listen for the platform's session start event instead.
-  ///
-  /// @throws IllegalArgumentException if the packet is part of the handshake
   public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
-    if (isHandshakePacket(packetClass)) {
-      throw new IllegalArgumentException(
-        "Packet " + packetClass.getSimpleName() + " is part of the handshake and handled by the service");
-    }
     handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
   }
 
@@ -58,7 +53,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   /// @param data       the raw plugin message data
   /// @param senderName the name of the sending player, used in log messages
   /// @return the decoded packet, or `null` if the data was malformed
-  protected @Nullable Packet decode(byte[] data, String senderName) {
+  protected @Nullable WirePacket decode(byte[] data, String senderName) {
     try {
       return this.protocol.deserialize(data);
     } catch (MalformedPacketException e) {
@@ -67,30 +62,27 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
   }
 
-  /// @return whether the packet type belongs to the internal handshake, which plugins can neither
-  ///         handle, send nor cancel
-  protected static boolean isHandshakePacket(Class<? extends Packet> packetClass) {
-    return packetClass == ServerHelloPacket.class
-      || packetClass == ClientLoginPacket.class
-      || packetClass == ServerLoginPacket.class;
-  }
-
   /// Handles a received packet. The handshake is processed internally;
   /// every other packet is dispatched to all handlers registered for its type.
   /// An exception thrown by one handler is logged and does not prevent the others from running.
   @SuppressWarnings({"unchecked", "rawtypes"})
-  protected void handleIncoming(Packet packet, UUID sender) {
+  protected void handleIncoming(WirePacket packet, UUID sender) {
     if (packet instanceof ClientLoginPacket) {
       this.handleLogin((ClientLoginPacket) packet, sender);
       return;
     }
+    if (!(packet instanceof Packet)) {
+      this.logger().warn("Ignoring unexpected " + packet.getClass().getSimpleName() + " from " + sender);
+      return;
+    }
 
+    Packet received = (Packet) packet;
     Set<PacketHandler<? extends Packet>> matching =
-      this.handlers.getOrDefault(packet.getClass(), Collections.emptySet());
+      this.handlers.getOrDefault(received.getClass(), Collections.emptySet());
 
     for (PacketHandler handler : matching) {
       try {
-        handler.handle(packet, sender);
+        handler.handle(received, sender);
       } catch (Exception e) {
         this.logger().error(
           "Failed to handle parkour protocol packet " + packet.getClass().getSimpleName() + " from " + sender, e);
@@ -182,18 +174,16 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
 
   /// Sends a packet to a player. Players without a protocol session are skipped.
   ///
-  /// Packets that make up the handshake or the session lifecycle ([ServerHelloPacket],
-  /// [ServerLoginPacket], [GrantPermissionPacket] and [RevokePermissionPacket]) cannot be sent directly, because the service has to keep
-  /// track of what the client knows. Use [#grantPermission] and [#revokePermission] instead.
+  /// Permission packets ([GrantPermissionPacket] and [RevokePermissionPacket]) cannot be sent
+  /// directly, because the service has to keep track of what the client knows.
+  /// Use [#grantPermission] and [#revokePermission] instead.
   ///
   /// @param recipient the UUID of the receiving player
   /// @param packet    the packet to send; must be a server-to-client packet
   /// @throws IllegalArgumentException if the packet is not meant to be sent by servers,
   ///                                  or is managed by the session lifecycle
   public void sendPacket(UUID recipient, Packet packet) {
-    if (isHandshakePacket(packet.getClass())
-      || packet instanceof GrantPermissionPacket
-      || packet instanceof RevokePermissionPacket) {
+    if (packet instanceof GrantPermissionPacket || packet instanceof RevokePermissionPacket) {
       throw new IllegalArgumentException(
         "Packet " + packet.getClass().getSimpleName() + " is managed by the session lifecycle and cannot be sent directly");
     }
@@ -216,5 +206,5 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   /// Delivers a handshake packet to an online player over the platform's plugin channel.
   /// The player may not have a session yet, and the platform's send event is not fired,
   /// because the handshake cannot be cancelled.
-  protected abstract void sendHandshake(UUID recipient, Packet packet);
+  protected abstract void sendHandshake(UUID recipient, WirePacket packet);
 }

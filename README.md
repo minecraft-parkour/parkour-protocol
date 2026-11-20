@@ -166,7 +166,7 @@ Communication between client and server is done through packets. The packets are
 Each packet consists of a unique identifier and its data.
 
 The `ServerHelloPacket`, `ClientLoginPacket` and `ServerLoginPacket` form the handshake between the client and the server.
-The handshake is handled by the libraries themselves: these packets cannot be sent, handled or cancelled by mods and plugins.
+The handshake is handled by the libraries themselves: these packets are no `Packet`s, so the sending and handler APIs do not accept them, and they never pass through the cancellable send and receive events.
 
 1. The client registers the `parkour:protocol` plugin channel via `minecraft:register`, which is how it announces that it speaks the protocol.
    Server platforms such as Bukkit only deliver plugin messages on registered channels, so the server waits for this registration.
