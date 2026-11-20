@@ -1,12 +1,8 @@
 package com.mcpk.protocol.server.bukkit;
 
 import com.mcpk.protocol.core.handshake.ClientLoginPacket;
-import com.mcpk.protocol.core.ClientboundPacket;
-import com.mcpk.protocol.core.ServerboundPacket;
 import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.WirePacket;
-import com.mcpk.protocol.server.bukkit.event.ParkourPacketReceiveEvent;
-import com.mcpk.protocol.server.bukkit.event.ParkourPacketSendEvent;
 import com.mcpk.protocol.server.bukkit.event.ParkourSessionStartEvent;
 import com.mcpk.protocol.server.bukkit.listener.ConnectionListener;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
@@ -89,23 +85,10 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected void dispatch(ParkourPlayer player, ClientboundPacket packet) {
-    Player bukkitPlayer = player.getPlayerObject();
-    ParkourPacketSendEvent event = new ParkourPacketSendEvent(packet, bukkitPlayer);
-
-    Bukkit.getPluginManager().callEvent(event);
-    if (event.isCancelled()) {
-      return;
-    }
-
-    bukkitPlayer.sendPluginMessage(this.plugin, ParkourProtocol.MESSENGER_CHANNEL, this.protocol.serialize(packet));
-  }
-
-  @Override
-  protected void sendHandshake(UUID recipient, WirePacket packet) {
+  protected void transmit(UUID recipient, byte[] data) {
     Player bukkitPlayer = Bukkit.getPlayer(recipient);
     if (bukkitPlayer != null) {
-      bukkitPlayer.sendPluginMessage(this.plugin, ParkourProtocol.MESSENGER_CHANNEL, this.protocol.serialize(packet));
+      bukkitPlayer.sendPluginMessage(this.plugin, ParkourProtocol.MESSENGER_CHANNEL, data);
     }
   }
 
@@ -123,20 +106,8 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
 
   private void handlePluginMessage(String channel, Player player, byte[] data) {
     WirePacket packet = this.decode(data, player.getName());
-    if (packet == null) {
-      return;
+    if (packet != null) {
+      this.handleIncoming(packet, player.getUniqueId());
     }
-
-    // Only serverbound packets reach the cancellable receive event; the handshake and packets
-    // of the wrong direction go straight to the service, which handles or drops them.
-    if (packet instanceof ServerboundPacket) {
-      ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent((ServerboundPacket) packet, player);
-      Bukkit.getPluginManager().callEvent(event);
-      if (event.isCancelled()) {
-        return;
-      }
-    }
-
-    this.handleIncoming(packet, player.getUniqueId());
   }
 }

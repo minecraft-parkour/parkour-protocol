@@ -1,14 +1,10 @@
 package com.mcpk.protocol.server.minestom;
 
 import com.mcpk.protocol.core.ParkourProtocol;
-import com.mcpk.protocol.core.ClientboundPacket;
-import com.mcpk.protocol.core.ServerboundPacket;
 import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.core.handshake.ClientLoginPacket;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
 import com.mcpk.protocol.core.ProtocolLogger;
-import com.mcpk.protocol.server.minestom.event.ParkourPacketReceiveEvent;
-import com.mcpk.protocol.server.minestom.event.ParkourPacketSendEvent;
 import com.mcpk.protocol.server.minestom.event.ParkourSessionStartEvent;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -70,19 +66,10 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected void dispatch(ParkourPlayer player, ClientboundPacket packet) {
-    Player minestomPlayer = player.getPlayerObject();
-
-    MinecraftServer.getGlobalEventHandler().callCancellable(
-      new ParkourPacketSendEvent(packet, minestomPlayer),
-      () -> minestomPlayer.sendPluginMessage(ParkourProtocol.MESSENGER_CHANNEL, this.protocol.serialize(packet)));
-  }
-
-  @Override
-  protected void sendHandshake(UUID recipient, WirePacket packet) {
+  protected void transmit(UUID recipient, byte[] data) {
     Player minestomPlayer = MinecraftServer.getConnectionManager().getOnlinePlayerByUuid(recipient);
     if (minestomPlayer != null) {
-      minestomPlayer.sendPluginMessage(ParkourProtocol.MESSENGER_CHANNEL, this.protocol.serialize(packet));
+      minestomPlayer.sendPluginMessage(ParkourProtocol.MESSENGER_CHANNEL, data);
     }
   }
 
@@ -96,21 +83,9 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
     }
 
     WirePacket packet = this.decode(event.getMessage(), event.getPlayer().getUsername());
-    if (packet == null) {
-      return;
+    if (packet != null) {
+      this.handleIncoming(packet, event.getPlayer().getUuid());
     }
-
-    Runnable handle = () -> this.handleIncoming(packet, event.getPlayer().getUuid());
-
-    // Only serverbound packets reach the cancellable receive event; the handshake and packets
-    // of the wrong direction go straight to the service, which handles or drops them.
-    if (!(packet instanceof ServerboundPacket)) {
-      handle.run();
-      return;
-    }
-
-    MinecraftServer.getGlobalEventHandler().callCancellable(
-      new ParkourPacketReceiveEvent((ServerboundPacket) packet, event.getPlayer()), handle);
   }
 
   /// Minestom does not track which channels a client registered, so the service watches

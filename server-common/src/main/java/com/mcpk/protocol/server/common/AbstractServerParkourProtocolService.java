@@ -190,19 +190,19 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
   }
 
+  /// Sends a packet to a player with a session; players without one are skipped.
   private void send(UUID recipient, ClientboundPacket packet) {
-    Player player = this.players.get(recipient);
-    if (player != null) {
-      this.dispatch(player, packet);
+    if (this.players.containsKey(recipient)) {
+      this.transmit(recipient, this.protocol.serialize(packet));
     }
   }
 
-  /// Delivers an already validated packet to a player over the platform's plugin channel,
-  /// firing the platform's cancellable send event first.
-  protected abstract void dispatch(Player player, ClientboundPacket packet);
+  /// Sends a handshake packet, which goes out before the player has a session.
+  private void sendHandshake(UUID recipient, WirePacket packet) {
+    this.transmit(recipient, this.protocol.serialize(packet));
+  }
 
-  /// Delivers a handshake packet to an online player over the platform's plugin channel.
-  /// The player may not have a session yet, and the platform's send event is not fired,
-  /// because the handshake cannot be cancelled.
-  protected abstract void sendHandshake(UUID recipient, WirePacket packet);
+  /// Delivers serialized packet data to an online player over the platform's plugin channel.
+  /// Does nothing if the player is no longer online.
+  protected abstract void transmit(UUID recipient, byte[] data);
 }

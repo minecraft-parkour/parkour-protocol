@@ -169,7 +169,7 @@ Every packet has a fixed direction, expressed by its type: `ClientboundPacket`s 
 Each side's `sendPacket` and `registerHandler` only accept packets of the matching direction, and packets that arrive from the wrong direction are dropped.
 
 The `ServerHelloPacket`, `ClientLoginPacket` and `ServerLoginPacket` form the handshake between the client and the server.
-The handshake is handled by the libraries themselves: these packets are no `Packet`s, so the sending and handler APIs do not accept them, and they never pass through the cancellable send and receive events.
+The handshake is handled by the libraries themselves: these packets are no `Packet`s, so the sending and handler APIs do not accept them.
 
 1. The client registers the `parkour:protocol` plugin channel via `minecraft:register`, which is how it announces that it speaks the protocol.
    Server platforms such as Bukkit only deliver plugin messages on registered channels, so the server waits for this registration.
