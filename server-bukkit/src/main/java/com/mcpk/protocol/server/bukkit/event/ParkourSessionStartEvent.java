@@ -6,11 +6,14 @@ import lombok.RequiredArgsConstructor;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
-/// Called after a player completed the protocol handshake and was registered.
-/// From this point on, packets can be sent to the player.
+/// Called after a player completed the protocol handshake and their session started.
+///
+/// This is the entry point for plugins: the client has been told about the new session,
+/// so packets and permissions sent from here on are accepted by the client.
+/// Any previous session of the player, including its permissions, has been discarded.
 @Getter
 @RequiredArgsConstructor
-public final class ParkourPlayerLoginEvent extends Event {
+public final class ParkourSessionStartEvent extends Event {
 
   private static final HandlerList handlers = new HandlerList();
 

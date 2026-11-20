@@ -120,7 +120,7 @@ dependencies {
 
 Alternatively, the `server-bukkit` jar is itself a standalone plugin named `ParkourProtocol`: install it in the server's `plugins/` folder, list it under `depend` in your `plugin.yml`, and use `compileOnly` instead — the plugin then initializes the service itself and you skip the `init` call below.
 
-Then initialize the service once in your plugin. It registers the plugin channel and tracks protocol-capable players for you:
+Then initialize the service once in your plugin. It registers the plugin channel, performs the handshake and tracks protocol-capable players for you:
 
 ```java
 public class MyPlugin extends JavaPlugin {
@@ -128,11 +128,18 @@ public class MyPlugin extends JavaPlugin {
   @Override
   public void onEnable() {
     ParkourProtocolService.init(this);
-
-    // Receive packets from clients
-    ParkourProtocolService.get().registerHandler(ClientLoginPacket.class, (packet, sender) ->
-      LOGGER.info(sender + " speaks parkour protocol version " + packet.getProtocolVersion()));
   }
+}
+```
+
+A player's protocol session starts once their client completed the handshake, which is announced by the `ParkourSessionStartEvent`.
+This is the entry point for your plugin: from there on, packets and permissions you send reach the client.
+
+```java
+@EventHandler
+public void onSessionStart(ParkourSessionStartEvent event) {
+  Player player = event.getPlayer().getPlayerObject();
+  LOGGER.info(player.getName() + " speaks parkour protocol version " + event.getPlayer().getProtocolVersion());
 }
 ```
 
@@ -146,8 +153,7 @@ ParkourProtocolService.get().sendPacket(player.getUniqueId(), packet);
 ```
 
 Permissions belong to the player's session and are discarded when the player quits or logs in again.
-Grant and revoke them through the service, which keeps track of what the client holds.
-Permissions granted in a `ParkourPlayerLoginEvent` listener are sent along with the session start:
+Grant and revoke them through the service, which keeps track of what the client holds:
 
 ```java
 ParkourProtocolService.get().grantPermission(player.getUniqueId(), CommonPermissions.EXECUTE_MACROS);
@@ -159,9 +165,10 @@ ParkourProtocolService.get().revokePermission(player.getUniqueId(), CommonPermis
 Communication between client and server is done through packets. The packets are sent in the form of byte buffers.
 Each packet consists of a unique identifier and its data.
 
-The `ClientLoginPacket` acts as an initial handshake between the client and the server.
-It tells the server the protocol version the client speaks.
-The server answers with a `ServerLoginPacket`, which starts a session and carries its initial state.
+The `ClientLoginPacket` and `ServerLoginPacket` form the handshake between the client and the server.
+The handshake is handled by the libraries themselves: these packets cannot be sent, handled or cancelled by mods and plugins.
+The `ClientLoginPacket` tells the server the protocol version the client speaks.
+The server answers with a `ServerLoginPacket`, which starts a session.
 On receipt, the client discards everything from any previous session.
 All other server packets are only valid within a session and are dropped by the client otherwise.
 A session ends when the client disconnects or the server sends a new `ServerLoginPacket`.
@@ -169,12 +176,12 @@ A session ends when the client disconnects or the server sends a new `ServerLogi
 | ID | Name                     | Data                                      | Flow |
 |----|--------------------------|-------------------------------------------|------|
 | 0  | ClientLoginPacket        | `protocolVersion: Int`                    | C2S  |
-| 1  | ServerLoginPacket        | `permissions: Set<String>`                | S2C  |
-| 2  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, finishTriggerMode: TriggerMode, personalBest: Long?` | S2C  |
-| 3  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox`      | S2C  |
-| 4  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
-| 5  | GrantPermissionPacket    | `permission: String`                      | S2C  |
-| 6  | RevokePermissionPacket   | `permission: String`                      | S2C  |
+| 1  | ServerLoginPacket        | –                                         | S2C  |
+| 2  | GrantPermissionPacket    | `permission: String`                      | S2C  |
+| 3  | RevokePermissionPacket   | `permission: String`                      | S2C  |
+| 4  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, finishTriggerMode: TriggerMode, personalBest: Long?` | S2C  |
+| 5  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox`      | S2C  |
+| 6  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
 
 ## Contributing
 

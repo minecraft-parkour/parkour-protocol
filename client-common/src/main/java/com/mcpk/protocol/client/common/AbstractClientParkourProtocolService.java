@@ -2,6 +2,8 @@ package com.mcpk.protocol.client.common;
 
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
 import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ParkourProtocol;
+import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import com.mcpk.protocol.core.packet.GrantPermissionPacket;
 import com.mcpk.protocol.core.packet.RevokePermissionPacket;
 import com.mcpk.protocol.core.packet.ServerLoginPacket;
@@ -24,9 +26,15 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   ///
   /// Handlers only receive packets that arrive within a session. By the time a handler runs,
   /// the session already reflects the packet, e.g. a granted permission is already held.
+  /// The handshake is handled by the service itself.
   /// @param packetClass the class of the packet to handle
   /// @param handler     the handler to invoke when a packet of that type is received
+  /// @throws IllegalArgumentException if the packet is part of the handshake
   public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
+    if (isHandshakePacket(packetClass)) {
+      throw new IllegalArgumentException(
+        "Packet " + packetClass.getSimpleName() + " is part of the handshake and handled by the service");
+    }
     handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
   }
 
@@ -42,22 +50,55 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     return current != null && current.hasPermission(permission);
   }
 
+  /// Serializes the given packet and sends it to the current server.
+  ///
+  /// @param packet the packet to send; must be a client-to-server packet
+  /// @throws IllegalArgumentException if the packet is not meant to be sent by clients,
+  ///                                  or is part of the handshake
+  public void sendPacket(Packet packet) {
+    if (isHandshakePacket(packet.getClass())) {
+      throw new IllegalArgumentException(
+        "Packet " + packet.getClass().getSimpleName() + " is part of the handshake and cannot be sent directly");
+    }
+    this.ensurePacketFlow(packet);
+    this.dispatch(packet);
+  }
+
+  /// Starts the handshake with the current server. Platforms call this whenever the client joins a
+  /// server, including a backend switch behind a proxy. Ends the current session, since nothing from
+  /// an earlier server is valid anymore; the server starts a new one in response.
+  protected void login() {
+    this.endSession();
+    this.dispatch(new ClientLoginPacket(ParkourProtocol.VERSION));
+  }
+
+  /// Ends the current session, if any. Platforms call this when the client disconnects.
+  protected void endSession() {
+    this.session = null;
+  }
+
+  /// Delivers an already validated packet to the current server over the platform's plugin channel.
+  protected abstract void dispatch(Packet packet);
+
+  /// Handles a received packet. The handshake is processed internally; every other packet
+  /// updates the session and is then dispatched to all handlers registered for its type.
+  /// Packets received outside a session are dropped.
   @SuppressWarnings({"unchecked", "rawtypes"})
   protected void handleIncoming(Packet packet) {
     if (packet instanceof ServerLoginPacket) {
-      this.endSession();
-      this.startSession((ServerLoginPacket) packet);
-    } else {
-      ClientSession current = this.session;
-      if (current == null) {
-        this.logger().warn("Dropping " + packet.getClass().getSimpleName() + " received outside of a session");
-        return;
-      }
-      if (packet instanceof GrantPermissionPacket) {
-        current.grantPermission(((GrantPermissionPacket) packet).getPermission());
-      } else if (packet instanceof RevokePermissionPacket) {
-        current.revokePermission(((RevokePermissionPacket) packet).getPermission());
-      }
+      this.session = new ClientSession();
+      return;
+    }
+
+    ClientSession current = this.session;
+    if (current == null) {
+      this.logger().warn("Dropping " + packet.getClass().getSimpleName() + " received outside of a session");
+      return;
+    }
+    if (packet instanceof GrantPermissionPacket) {
+      current.grantPermission(((GrantPermissionPacket) packet).getPermission());
+    } else if (packet instanceof RevokePermissionPacket) {
+      current.revokePermission(((RevokePermissionPacket) packet).getPermission());
     }
 
     Set<PacketHandler<? extends Packet>> matching =
@@ -65,15 +106,8 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     matching.forEach(handler -> ((PacketHandler) handler).handle(packet));
   }
 
-  /// Ends the current session, if any. Platforms call this when the client disconnects
-  /// and before starting a new handshake.
-  protected void endSession() {
-    this.session = null;
+  /// @return whether the packet type belongs to the internal handshake
+  private static boolean isHandshakePacket(Class<? extends Packet> packetClass) {
+    return packetClass == ClientLoginPacket.class || packetClass == ServerLoginPacket.class;
   }
-
-  private void startSession(ServerLoginPacket packet) {
-    this.session = new ClientSession(packet.getPermissions());
-  }
-
-  public abstract void sendPacket(Packet packet);
 }

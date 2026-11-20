@@ -3,6 +3,7 @@ package com.mcpk.protocol.server.common;
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
 import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.exception.MalformedPacketException;
+import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import com.mcpk.protocol.core.packet.GrantPermissionPacket;
 import com.mcpk.protocol.core.packet.RevokePermissionPacket;
 import com.mcpk.protocol.core.packet.ServerLoginPacket;
@@ -35,7 +36,17 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
   }
 
+  /// Registers a handler for the given packet type.
+  /// Multiple handlers can be registered for the same packet type, and all will be invoked upon receipt.
+  ///
+  /// The handshake is handled by the service itself; listen for the platform's session start event instead.
+  ///
+  /// @throws IllegalArgumentException if the packet is part of the handshake
   public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
+    if (isHandshakePacket(packetClass)) {
+      throw new IllegalArgumentException(
+        "Packet " + packetClass.getSimpleName() + " is part of the handshake and handled by the service");
+    }
     handlers.computeIfAbsent(packetClass, k -> new HashSet<>()).add(handler);
   }
 
@@ -54,10 +65,22 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
   }
 
-  /// Dispatches a received packet to all handlers registered for its type.
+  /// @return whether the packet type belongs to the internal handshake, which plugins can neither
+  ///         handle, send nor cancel
+  protected static boolean isHandshakePacket(Class<? extends Packet> packetClass) {
+    return packetClass == ClientLoginPacket.class || packetClass == ServerLoginPacket.class;
+  }
+
+  /// Handles a received packet. The handshake is processed internally;
+  /// every other packet is dispatched to all handlers registered for its type.
   /// An exception thrown by one handler is logged and does not prevent the others from running.
   @SuppressWarnings({"unchecked", "rawtypes"})
   protected void handleIncoming(Packet packet, UUID sender) {
+    if (packet instanceof ClientLoginPacket) {
+      this.handleLogin((ClientLoginPacket) packet, sender);
+      return;
+    }
+
     Set<PacketHandler<? extends Packet>> matching =
       this.handlers.getOrDefault(packet.getClass(), Collections.emptySet());
 
@@ -79,29 +102,28 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     return this.players.values();
   }
 
-  /// Starts a new protocol session for a player whose login was accepted.
-  /// Called by the platform's login handler; plugins normally do not need to call it.
+  /// Completes the handshake: answers the client's login with a [ServerLoginPacket], which starts a
+  /// new session, and then announces the session through the platform's session start event.
   ///
   /// Any previous session of the same player is replaced, discarding its permissions.
-  /// The platform's login event is fired before the session start is sent, so permissions
-  /// granted by its listeners arrive with the [ServerLoginPacket] instead of as separate packets.
-  ///
-  /// @param player the player starting the session
-  public void startSession(Player player) {
-    this.players.put(player.getUuid(), player);
-    this.callLoginEvent(player);
-
-    // A login listener may have kicked the player or the player may have quit meanwhile.
-    if (this.players.get(player.getUuid()) != player) {
+  private void handleLogin(ClientLoginPacket packet, UUID sender) {
+    Player player = this.createPlayer(packet, sender);
+    if (player == null) {
       return;
     }
 
-    player.markSessionStarted();
-    this.send(player.getUuid(), new ServerLoginPacket(new HashSet<>(player.getPermissions())));
+    this.players.put(sender, player);
+    this.send(sender, new ServerLoginPacket());
+    this.callSessionStartEvent(player);
   }
 
-  /// Fires the platform's event announcing that a player completed the login handshake.
-  protected abstract void callLoginEvent(Player player);
+  /// Creates the protocol player for an accepted login.
+  ///
+  /// @return the player, or `null` if the sender is no longer online
+  protected abstract @Nullable Player createPlayer(ClientLoginPacket packet, UUID sender);
+
+  /// Fires the platform's event announcing that a player's protocol session started.
+  protected abstract void callSessionStartEvent(Player player);
 
   /// Ends the protocol session of the given player, discarding all of its state.
   public void onPlayerQuit(UUID uuid) {
@@ -117,9 +139,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     if (player == null || !player.addPermission(permission)) {
       return false;
     }
-    if (player.isSessionStarted()) {
-      this.send(uuid, new GrantPermissionPacket(permission));
-    }
+    this.send(uuid, new GrantPermissionPacket(permission));
     return true;
   }
 
@@ -132,9 +152,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     if (player == null || !player.removePermission(permission)) {
       return false;
     }
-    if (player.isSessionStarted()) {
-      this.send(uuid, new RevokePermissionPacket(permission));
-    }
+    this.send(uuid, new RevokePermissionPacket(permission));
     return true;
   }
 

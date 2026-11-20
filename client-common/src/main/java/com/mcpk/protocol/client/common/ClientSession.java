@@ -11,10 +11,9 @@ import java.util.Set;
 /// disconnects or the server starts a new session. Nothing carries over between sessions.
 public final class ClientSession {
 
-  private final Set<String> permissions;
+  private final Set<String> permissions = new HashSet<>();
 
-  ClientSession(Set<String> permissions) {
-    this.permissions = new HashSet<>(permissions);
+  ClientSession() {
   }
 
   /// @return an unmodifiable view of the permissions the server granted in this session

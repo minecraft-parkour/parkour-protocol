@@ -3,8 +3,6 @@ package com.mcpk.protocol.client.fabric;
 import com.mcpk.protocol.client.common.AbstractClientParkourProtocolService;
 import com.mcpk.protocol.core.ProtocolLogger;
 import com.mcpk.protocol.core.Packet;
-import com.mcpk.protocol.core.ParkourProtocol;
-import com.mcpk.protocol.core.packet.ClientLoginPacket;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -33,28 +31,17 @@ public final class ParkourProtocolService extends AbstractClientParkourProtocolS
     return INSTANCE;
   }
 
-  /// Serializes the given packet and sends it to the server.
-  ///
-  /// @param packet the packet to send; must be a client-to-server packet.
-  /// @throws IllegalArgumentException if the packet is not meant to be sent by clients
   @Override
-  public void sendPacket(Packet packet) {
-    this.ensurePacketFlow(packet);
+  protected void dispatch(Packet packet) {
     ClientPlayNetworking.send(new ParkourPacketPayload(this.protocol.serialize(packet)));
   }
 
   static void setup() {
     ClientPlayNetworking.registerGlobalReceiver(ParkourPacketPayload.ID, INSTANCE::handleReceive);
     ClientPlayConnectionEvents.JOIN.register(
-      (handler, sender, client) -> INSTANCE.onJoin());
+      (handler, sender, client) -> INSTANCE.login());
     ClientPlayConnectionEvents.DISCONNECT.register(
       (handler, client) -> INSTANCE.endSession());
-  }
-
-  private void onJoin() {
-    // The server starts a new session in response; nothing from an earlier connection is valid anymore.
-    this.endSession();
-    this.sendPacket(new ClientLoginPacket(ParkourProtocol.VERSION));
   }
 
   @Override

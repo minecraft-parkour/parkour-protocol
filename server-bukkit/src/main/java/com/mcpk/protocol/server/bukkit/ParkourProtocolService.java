@@ -5,8 +5,7 @@ import com.mcpk.protocol.core.Packet;
 import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.server.bukkit.event.ParkourPacketReceiveEvent;
 import com.mcpk.protocol.server.bukkit.event.ParkourPacketSendEvent;
-import com.mcpk.protocol.server.bukkit.event.ParkourPlayerLoginEvent;
-import com.mcpk.protocol.server.bukkit.handler.DefaultClientLoginHandler;
+import com.mcpk.protocol.server.bukkit.event.ParkourSessionStartEvent;
 import com.mcpk.protocol.server.bukkit.listener.ConnectionListener;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
 import com.mcpk.protocol.core.ProtocolLogger;
@@ -16,6 +15,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.Messenger;
+import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ParkourProtocolService extends AbstractServerParkourProtocolService<ParkourPlayer> {
@@ -45,8 +47,6 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
     messenger.registerIncomingPluginChannel(plugin, ParkourProtocol.MESSENGER_CHANNEL, this::handlePluginMessage);
     messenger.registerOutgoingPluginChannel(plugin, ParkourProtocol.MESSENGER_CHANNEL);
 
-    this.registerHandler(ClientLoginPacket.class, new DefaultClientLoginHandler(this));
-
     this.initialized = true;
   }
 
@@ -56,18 +56,27 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected void callLoginEvent(ParkourPlayer player) {
-    Bukkit.getPluginManager().callEvent(new ParkourPlayerLoginEvent(player));
+  protected @Nullable ParkourPlayer createPlayer(ClientLoginPacket packet, UUID sender) {
+    Player bukkitPlayer = Bukkit.getPlayer(sender);
+    return bukkitPlayer == null ? null : new ParkourPlayer(bukkitPlayer, packet);
+  }
+
+  @Override
+  protected void callSessionStartEvent(ParkourPlayer player) {
+    Bukkit.getPluginManager().callEvent(new ParkourSessionStartEvent(player));
   }
 
   @Override
   protected void dispatch(ParkourPlayer player, Packet packet) {
     Player bukkitPlayer = player.getPlayerObject();
-    ParkourPacketSendEvent event = new ParkourPacketSendEvent(packet, bukkitPlayer);
 
-    Bukkit.getPluginManager().callEvent(event);
-    if (event.isCancelled()) {
-      return;
+    // The handshake cannot be cancelled, so it bypasses the send event.
+    if (!isHandshakePacket(packet.getClass())) {
+      ParkourPacketSendEvent event = new ParkourPacketSendEvent(packet, bukkitPlayer);
+      Bukkit.getPluginManager().callEvent(event);
+      if (event.isCancelled()) {
+        return;
+      }
     }
 
     bukkitPlayer.sendPluginMessage(this.plugin, ParkourProtocol.MESSENGER_CHANNEL, this.protocol.serialize(packet));
@@ -79,11 +88,13 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
       return;
     }
 
-    ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent(packet, player);
-
-    Bukkit.getPluginManager().callEvent(event);
-    if (event.isCancelled()) {
-      return;
+    // The handshake cannot be cancelled, so it bypasses the receive event.
+    if (!isHandshakePacket(packet.getClass())) {
+      ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent(packet, player);
+      Bukkit.getPluginManager().callEvent(event);
+      if (event.isCancelled()) {
+        return;
+      }
     }
 
     this.handleIncoming(packet, player.getUniqueId());
