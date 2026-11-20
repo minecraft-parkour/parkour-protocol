@@ -1,11 +1,11 @@
 package com.mcpk.protocol.server.common;
 
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ServerboundPacket;
 
 import java.util.UUID;
 
 @FunctionalInterface
-public interface PacketHandler<P extends Packet> {
+public interface PacketHandler<P extends ServerboundPacket> {
 
   /// Handles a packet received from a client.
   /// @param packet the received packet

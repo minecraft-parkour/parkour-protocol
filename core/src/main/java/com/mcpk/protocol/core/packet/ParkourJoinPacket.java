@@ -1,6 +1,6 @@
 package com.mcpk.protocol.core.packet;
 
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ClientboundPacket;
 import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Data
-public final class ParkourJoinPacket implements Packet {
+public final class ParkourJoinPacket implements ClientboundPacket {
 
   private String name;
   private DoubleVec3 startPosition;

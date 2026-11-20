@@ -1,6 +1,6 @@
 package com.mcpk.protocol.core.packet;
 
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ClientboundPacket;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import lombok.AccessLevel;
@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
-public final class RevokePermissionPacket implements Packet {
+public final class RevokePermissionPacket implements ClientboundPacket {
 
   private String permission;
 

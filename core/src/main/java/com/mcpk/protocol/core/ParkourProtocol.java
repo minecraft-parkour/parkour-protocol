@@ -38,14 +38,14 @@ public final class ParkourProtocol {
   private final Map<Class<? extends WirePacket>, PacketRegistration<?>> byClass = new HashMap<>();
 
   ParkourProtocol() {
-    this.register(0, ServerHelloPacket.class, PacketFlow.S2C);
-    this.register(1, ClientLoginPacket.class, PacketFlow.C2S);
-    this.register(2, ServerLoginPacket.class, PacketFlow.S2C);
-    this.register(3, GrantPermissionPacket.class, PacketFlow.S2C);
-    this.register(4, RevokePermissionPacket.class, PacketFlow.S2C);
-    this.register(5, ParkourJoinPacket.class, PacketFlow.S2C);
-    this.register(6, AddLandingBlockPacket.class, PacketFlow.S2C);
-    this.register(7, RemoveLandingBlockPacket.class, PacketFlow.S2C);
+    this.register(0, ServerHelloPacket.class);
+    this.register(1, ClientLoginPacket.class);
+    this.register(2, ServerLoginPacket.class);
+    this.register(3, GrantPermissionPacket.class);
+    this.register(4, RevokePermissionPacket.class);
+    this.register(5, ParkourJoinPacket.class);
+    this.register(6, AddLandingBlockPacket.class);
+    this.register(7, RemoveLandingBlockPacket.class);
   }
 
   /// Serializes a packet into a byte array ready for transmission.
@@ -84,12 +84,8 @@ public final class ParkourProtocol {
     }
   }
 
-  public PacketFlow getExpectedFlow(Class<? extends WirePacket> packetClass) {
-    return this.byClass.get(packetClass).flow;
-  }
-
-  private <P extends WirePacket> void register(int id, Class<P> packetClass, PacketFlow flow) {
-    PacketRegistration<P> registration = new PacketRegistration<>(id, packetClass, flow);
+  private <P extends WirePacket> void register(int id, Class<P> packetClass) {
+    PacketRegistration<P> registration = new PacketRegistration<>(id, packetClass);
     this.byId.put(id, registration);
     this.byClass.put(packetClass, registration);
   }
@@ -99,7 +95,6 @@ public final class ParkourProtocol {
 
     private final int id;
     private final Class<P> packetClass;
-    private final PacketFlow flow;
 
     P newInstance() {
       try {

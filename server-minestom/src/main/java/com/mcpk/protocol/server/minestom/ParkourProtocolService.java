@@ -1,7 +1,8 @@
 package com.mcpk.protocol.server.minestom;
 
 import com.mcpk.protocol.core.ParkourProtocol;
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ClientboundPacket;
+import com.mcpk.protocol.core.ServerboundPacket;
 import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.core.handshake.ClientLoginPacket;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
@@ -69,7 +70,7 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected void dispatch(ParkourPlayer player, Packet packet) {
+  protected void dispatch(ParkourPlayer player, ClientboundPacket packet) {
     Player minestomPlayer = player.getPlayerObject();
 
     MinecraftServer.getGlobalEventHandler().callCancellable(
@@ -101,14 +102,15 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
 
     Runnable handle = () -> this.handleIncoming(packet, event.getPlayer().getUuid());
 
-    // Handshake packets are no Packets, so they never reach the cancellable receive event.
-    if (!(packet instanceof Packet)) {
+    // Only serverbound packets reach the cancellable receive event; the handshake and packets
+    // of the wrong direction go straight to the service, which handles or drops them.
+    if (!(packet instanceof ServerboundPacket)) {
       handle.run();
       return;
     }
 
     MinecraftServer.getGlobalEventHandler().callCancellable(
-      new ParkourPacketReceiveEvent((Packet) packet, event.getPlayer()), handle);
+      new ParkourPacketReceiveEvent((ServerboundPacket) packet, event.getPlayer()), handle);
   }
 
   /// Minestom does not track which channels a client registered, so the service watches

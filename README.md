@@ -165,6 +165,9 @@ ParkourProtocolService.get().revokePermission(player.getUniqueId(), CommonPermis
 Communication between client and server is done through packets. The packets are sent in the form of byte buffers.
 Each packet consists of a unique identifier and its data.
 
+Every packet has a fixed direction, expressed by its type: `ClientboundPacket`s go from the server to the client, `ServerboundPacket`s from the client to the server.
+Each side's `sendPacket` and `registerHandler` only accept packets of the matching direction, and packets that arrive from the wrong direction are dropped.
+
 The `ServerHelloPacket`, `ClientLoginPacket` and `ServerLoginPacket` form the handshake between the client and the server.
 The handshake is handled by the libraries themselves: these packets are no `Packet`s, so the sending and handler APIs do not accept them, and they never pass through the cancellable send and receive events.
 

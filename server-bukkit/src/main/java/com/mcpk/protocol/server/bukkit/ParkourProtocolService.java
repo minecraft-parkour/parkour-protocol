@@ -1,7 +1,8 @@
 package com.mcpk.protocol.server.bukkit;
 
 import com.mcpk.protocol.core.handshake.ClientLoginPacket;
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ClientboundPacket;
+import com.mcpk.protocol.core.ServerboundPacket;
 import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.server.bukkit.event.ParkourPacketReceiveEvent;
@@ -88,7 +89,7 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected void dispatch(ParkourPlayer player, Packet packet) {
+  protected void dispatch(ParkourPlayer player, ClientboundPacket packet) {
     Player bukkitPlayer = player.getPlayerObject();
     ParkourPacketSendEvent event = new ParkourPacketSendEvent(packet, bukkitPlayer);
 
@@ -126,9 +127,10 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
       return;
     }
 
-    // Handshake packets are no Packets, so they never reach the cancellable receive event.
-    if (packet instanceof Packet) {
-      ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent((Packet) packet, player);
+    // Only serverbound packets reach the cancellable receive event; the handshake and packets
+    // of the wrong direction go straight to the service, which handles or drops them.
+    if (packet instanceof ServerboundPacket) {
+      ParkourPacketReceiveEvent event = new ParkourPacketReceiveEvent((ServerboundPacket) packet, player);
       Bukkit.getPluginManager().callEvent(event);
       if (event.isCancelled()) {
         return;

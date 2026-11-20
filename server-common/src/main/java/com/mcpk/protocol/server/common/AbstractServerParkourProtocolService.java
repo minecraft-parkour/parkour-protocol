@@ -1,7 +1,8 @@
 package com.mcpk.protocol.server.common;
 
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ClientboundPacket;
+import com.mcpk.protocol.core.ServerboundPacket;
 import com.mcpk.protocol.core.ParkourProtocol;
 import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.core.exception.MalformedPacketException;
@@ -20,14 +21,12 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   extends AbstractParkourProtocolService {
 
   // Concurrent, because platforms like Minestom handle players on several threads.
-  private final Map<Class<? extends Packet>, Set<PacketHandler<? extends Packet>>> handlers = new ConcurrentHashMap<>();
+  private final Map<Class<? extends ServerboundPacket>, Set<PacketHandler<? extends ServerboundPacket>>> handlers =
+    new ConcurrentHashMap<>();
   private final Map<UUID, Player> players = new ConcurrentHashMap<>();
 
   protected boolean initialized;
 
-  protected AbstractServerParkourProtocolService() {
-    super(Side.Server);
-  }
 
   protected void ensureInitialized() {
     if (!this.initialized) {
@@ -45,7 +44,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   /// Multiple handlers can be registered for the same packet type, and all will be invoked upon receipt.
   ///
   /// The handshake is handled by the service itself; listen for the platform's session start event instead.
-  public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
+  public <P extends ServerboundPacket> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
     handlers.computeIfAbsent(packetClass, k -> ConcurrentHashMap.newKeySet()).add(handler);
   }
 
@@ -73,13 +72,13 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
       this.handleLogin((ClientLoginPacket) packet, sender);
       return;
     }
-    if (!(packet instanceof Packet)) {
+    if (!(packet instanceof ServerboundPacket)) {
       this.logger().warn("Ignoring unexpected " + packet.getClass().getSimpleName() + " from " + sender);
       return;
     }
 
-    Packet received = (Packet) packet;
-    Set<PacketHandler<? extends Packet>> matching =
+    ServerboundPacket received = (ServerboundPacket) packet;
+    Set<PacketHandler<? extends ServerboundPacket>> matching =
       this.handlers.getOrDefault(received.getClass(), Collections.emptySet());
 
     for (PacketHandler handler : matching) {
@@ -181,10 +180,9 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   /// Use [#grantPermission] and [#revokePermission] instead.
   ///
   /// @param recipient the UUID of the receiving player
-  /// @param packet    the packet to send; must be a server-to-client packet
-  /// @throws IllegalArgumentException if the packet is not meant to be sent by servers,
-  ///                                  or is managed by the session lifecycle
-  public void sendPacket(UUID recipient, Packet packet) {
+  /// @param packet    the packet to send
+  /// @throws IllegalArgumentException if the packet is managed by the session lifecycle
+  public void sendPacket(UUID recipient, ClientboundPacket packet) {
     if (packet instanceof GrantPermissionPacket || packet instanceof RevokePermissionPacket) {
       throw new IllegalArgumentException(
         "Packet " + packet.getClass().getSimpleName() + " is managed by the session lifecycle and cannot be sent directly");
@@ -192,9 +190,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     this.send(recipient, packet);
   }
 
-  private void send(UUID recipient, Packet packet) {
-    this.ensurePacketFlow(packet);
-
+  private void send(UUID recipient, ClientboundPacket packet) {
     Player player = this.players.get(recipient);
     if (player != null) {
       this.dispatch(player, packet);
@@ -203,7 +199,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
 
   /// Delivers an already validated packet to a player over the platform's plugin channel,
   /// firing the platform's cancellable send event first.
-  protected abstract void dispatch(Player player, Packet packet);
+  protected abstract void dispatch(Player player, ClientboundPacket packet);
 
   /// Delivers a handshake packet to an online player over the platform's plugin channel.
   /// The player may not have a session yet, and the platform's send event is not fired,

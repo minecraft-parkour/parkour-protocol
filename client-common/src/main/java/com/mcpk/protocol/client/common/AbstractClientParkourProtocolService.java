@@ -1,8 +1,9 @@
 package com.mcpk.protocol.client.common;
 
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ClientboundPacket;
 import com.mcpk.protocol.core.ParkourProtocol;
+import com.mcpk.protocol.core.ServerboundPacket;
 import com.mcpk.protocol.core.WirePacket;
 import com.mcpk.protocol.core.handshake.ClientLoginPacket;
 import com.mcpk.protocol.core.handshake.ServerHelloPacket;
@@ -17,13 +18,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public abstract class AbstractClientParkourProtocolService extends AbstractParkourProtocolService {
 
   // Concurrent, because mods may register handlers while packets arrive on the network thread.
-  private final Map<Class<? extends Packet>, Set<PacketHandler<? extends Packet>>> handlers = new ConcurrentHashMap<>();
+  private final Map<Class<? extends ClientboundPacket>, Set<PacketHandler<? extends ClientboundPacket>>> handlers =
+    new ConcurrentHashMap<>();
 
   private volatile @Nullable ClientSession session;
 
-  protected AbstractClientParkourProtocolService() {
-    super(Side.Client);
-  }
 
   /// Registers a handler for the given packet type.
   /// Multiple handlers can be registered for the same packet type, and all will be invoked upon receipt.
@@ -33,7 +32,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// The handshake is handled by the service itself.
   /// @param packetClass the class of the packet to handle
   /// @param handler     the handler to invoke when a packet of that type is received
-  public <P extends Packet> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
+  public <P extends ClientboundPacket> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
     handlers.computeIfAbsent(packetClass, k -> ConcurrentHashMap.newKeySet()).add(handler);
   }
 
@@ -51,10 +50,8 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
 
   /// Serializes the given packet and sends it to the current server.
   ///
-  /// @param packet the packet to send; must be a client-to-server packet
-  /// @throws IllegalArgumentException if the packet is not meant to be sent by clients
-  public void sendPacket(Packet packet) {
-    this.ensurePacketFlow(packet);
+  /// @param packet the packet to send
+  public void sendPacket(ServerboundPacket packet) {
     this.dispatch(packet);
   }
 
@@ -98,7 +95,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
       return;
     }
 
-    if (!(packet instanceof Packet)) {
+    if (!(packet instanceof ClientboundPacket)) {
       this.logger().warn("Ignoring unexpected " + packet.getClass().getSimpleName());
       return;
     }
@@ -114,8 +111,8 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
       current.revokePermission(((RevokePermissionPacket) packet).getPermission());
     }
 
-    Packet received = (Packet) packet;
-    Set<PacketHandler<? extends Packet>> matching =
+    ClientboundPacket received = (ClientboundPacket) packet;
+    Set<PacketHandler<? extends ClientboundPacket>> matching =
       this.handlers.getOrDefault(received.getClass(), Collections.emptySet());
     matching.forEach(handler -> ((PacketHandler) handler).handle(received));
   }

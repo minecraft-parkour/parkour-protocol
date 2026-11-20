@@ -1,6 +1,6 @@
 package com.mcpk.protocol.core.packet;
 
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ClientboundPacket;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import com.mcpk.protocol.core.model.BoundingBox;
@@ -15,7 +15,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
-public final class AddLandingBlockPacket implements Packet {
+public final class AddLandingBlockPacket implements ClientboundPacket {
 
   /// The unique identifier of the landing block.
   /// Should be persisted by the client, so the server can remove it later on.

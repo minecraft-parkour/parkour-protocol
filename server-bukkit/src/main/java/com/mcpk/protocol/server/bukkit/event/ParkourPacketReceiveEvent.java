@@ -1,6 +1,6 @@
 package com.mcpk.protocol.server.bukkit.event;
 
-import com.mcpk.protocol.core.Packet;
+import com.mcpk.protocol.core.ServerboundPacket;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -9,7 +9,7 @@ import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
-/// Called when a [Packet] is received from a [Player] and before any handlers are called.
+/// Called when a [ServerboundPacket] is received from a [Player] and before any handlers are called.
 @Data
 @EqualsAndHashCode(callSuper = true)
 @RequiredArgsConstructor
@@ -17,7 +17,7 @@ public final class ParkourPacketReceiveEvent extends Event implements Cancellabl
 
   private static final HandlerList handlers = new HandlerList();
 
-  private final Packet packet;
+  private final ServerboundPacket packet;
   private final Player sender;
 
   private boolean cancelled;
