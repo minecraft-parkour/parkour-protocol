@@ -1,8 +1,8 @@
-package com.mcpk.protocol.core.packet;
+package com.mcpk.protocol.core.packet.clientbound;
 
-import com.mcpk.protocol.core.ClientboundPacket;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
+import com.mcpk.protocol.core.packet.ClientboundPacket;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

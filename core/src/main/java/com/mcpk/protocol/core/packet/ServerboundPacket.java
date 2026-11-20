@@ -1,4 +1,4 @@
-package com.mcpk.protocol.core;
+package com.mcpk.protocol.core.packet;
 
 /// A packet sent by the client to the server.
 ///

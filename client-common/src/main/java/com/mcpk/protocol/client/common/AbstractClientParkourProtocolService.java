@@ -1,15 +1,15 @@
 package com.mcpk.protocol.client.common;
 
 import com.mcpk.protocol.core.AbstractParkourProtocolService;
-import com.mcpk.protocol.core.ClientboundPacket;
+import com.mcpk.protocol.core.packet.ClientboundPacket;
 import com.mcpk.protocol.core.ParkourProtocol;
-import com.mcpk.protocol.core.ServerboundPacket;
-import com.mcpk.protocol.core.WirePacket;
-import com.mcpk.protocol.core.handshake.ClientLoginPacket;
-import com.mcpk.protocol.core.handshake.ServerHelloPacket;
-import com.mcpk.protocol.core.handshake.ServerLoginPacket;
-import com.mcpk.protocol.core.packet.GrantPermissionPacket;
-import com.mcpk.protocol.core.packet.RevokePermissionPacket;
+import com.mcpk.protocol.core.packet.ServerboundPacket;
+import com.mcpk.protocol.core.packet.WirePacket;
+import com.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
+import com.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
+import com.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
+import com.mcpk.protocol.core.packet.clientbound.GrantPermissionPacket;
+import com.mcpk.protocol.core.packet.clientbound.RevokePermissionPacket;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;

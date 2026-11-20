@@ -1,6 +1,6 @@
-package com.mcpk.protocol.core.handshake;
+package com.mcpk.protocol.core.packet.handshake;
 
-import com.mcpk.protocol.core.WirePacket;
+import com.mcpk.protocol.core.packet.WirePacket;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import lombok.*;

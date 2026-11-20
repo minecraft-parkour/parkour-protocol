@@ -1,8 +1,8 @@
 package com.mcpk.protocol.server.minestom;
 
 import com.mcpk.protocol.core.ParkourProtocol;
-import com.mcpk.protocol.core.WirePacket;
-import com.mcpk.protocol.core.handshake.ClientLoginPacket;
+import com.mcpk.protocol.core.packet.WirePacket;
+import com.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import com.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
 import com.mcpk.protocol.core.ProtocolLogger;
 import com.mcpk.protocol.server.minestom.event.ParkourSessionStartEvent;

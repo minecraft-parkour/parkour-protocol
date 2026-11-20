@@ -1,6 +1,6 @@
 package com.mcpk.protocol.server.common;
 
-import com.mcpk.protocol.core.ServerboundPacket;
+import com.mcpk.protocol.core.packet.ServerboundPacket;
 
 import java.util.UUID;
 

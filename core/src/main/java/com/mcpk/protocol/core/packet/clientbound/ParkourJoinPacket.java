@@ -1,12 +1,12 @@
-package com.mcpk.protocol.core.packet;
+package com.mcpk.protocol.core.packet.clientbound;
 
-import com.mcpk.protocol.core.ClientboundPacket;
 import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import com.mcpk.protocol.core.model.BoundingBox;
 import com.mcpk.protocol.core.model.DoubleVec3;
 import com.mcpk.protocol.core.model.IntersectionType;
+import com.mcpk.protocol.core.packet.ClientboundPacket;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;

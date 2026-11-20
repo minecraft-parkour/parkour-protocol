@@ -1,6 +1,6 @@
 package com.mcpk.protocol.server.bukkit;
 
-import com.mcpk.protocol.core.handshake.ClientLoginPacket;
+import com.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import com.mcpk.protocol.server.common.AbstractParkourPlayer;
 import org.bukkit.entity.Player;
 

@@ -3,9 +3,10 @@ package com.mcpk.protocol.core;
 import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
-import com.mcpk.protocol.core.handshake.ClientLoginPacket;
-import com.mcpk.protocol.core.handshake.ServerHelloPacket;
-import com.mcpk.protocol.core.handshake.ServerLoginPacket;
+import com.mcpk.protocol.core.packet.clientbound.*;
+import com.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
+import com.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
+import com.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
 import com.mcpk.protocol.core.packet.*;
 import lombok.RequiredArgsConstructor;
 

@@ -148,7 +148,7 @@ Send packets to a player by their UUID; players whose client never completed the
 ```java
 var startPos = new DoubleVec3(0, 64, 0);
 var finish = new BoundingBox(new DoubleVec3(10, 64, 10), new DoubleVec3(11, 65, 11));
-var packet = new ParkourJoinPacket("Example Parkour", startPos, finish, TriggerMode.Intersect, null);
+var packet = new ParkourJoinPacket("Example Parkour", startPos, finish, IntersectionType.Intersect, null);
 ParkourProtocolService.get().sendPacket(player.getUniqueId(), packet);
 ```
 
@@ -191,8 +191,8 @@ A session ends when the client disconnects or the server sends a new `ServerLogi
 | 2  | ServerLoginPacket        | –                                         | S2C  |
 | 3  | GrantPermissionPacket    | `permission: String`                      | S2C  |
 | 4  | RevokePermissionPacket   | `permission: String`                      | S2C  |
-| 5  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, finishTriggerMode: TriggerMode, personalBest: Long?` | S2C  |
-| 6  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox`      | S2C  |
+| 5  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, intersectionType: IntersectionType, personalBest: Long?` | S2C  |
+| 6  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox, mode: LandingBlockMode` | S2C  |
 | 7  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
 
 ## Contributing

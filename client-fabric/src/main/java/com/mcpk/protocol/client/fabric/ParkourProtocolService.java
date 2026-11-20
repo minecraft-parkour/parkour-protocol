@@ -2,7 +2,7 @@ package com.mcpk.protocol.client.fabric;
 
 import com.mcpk.protocol.client.common.AbstractClientParkourProtocolService;
 import com.mcpk.protocol.core.ProtocolLogger;
-import com.mcpk.protocol.core.WirePacket;
+import com.mcpk.protocol.core.packet.WirePacket;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;

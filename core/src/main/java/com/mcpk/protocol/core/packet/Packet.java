@@ -1,4 +1,4 @@
-package com.mcpk.protocol.core;
+package com.mcpk.protocol.core.packet;
 
 /// A packet that mods and plugins can send and handle.
 ///

@@ -1,6 +1,6 @@
 package com.mcpk.protocol.client.common;
 
-import com.mcpk.protocol.core.ClientboundPacket;
+import com.mcpk.protocol.core.packet.ClientboundPacket;
 
 @FunctionalInterface
 public interface PacketHandler<P extends ClientboundPacket> {

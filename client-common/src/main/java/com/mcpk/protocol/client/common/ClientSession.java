@@ -1,5 +1,7 @@
 package com.mcpk.protocol.client.common;
 
+import com.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
+
 import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -7,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /// The state of one protocol session with a server.
 ///
 /// A session starts when the server sends a
-/// [com.mcpk.protocol.core.handshake.ServerLoginPacket] and ends when the client
+/// [ServerLoginPacket] and ends when the client
 /// disconnects or the server starts a new session. Nothing carries over between sessions.
 public final class ClientSession {
 
