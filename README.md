@@ -173,8 +173,9 @@ Send packets to a player by their UUID; players whose client never completed the
 
 ```java
 var startPos = new DoubleVec3(0, 64, 0);
+var split = new Split(new BoundingBox(new DoubleVec3(5, 64, 5), new DoubleVec3(6, 65, 6)), IntersectionType.IntersectXZSameY, "Ladder", null);
 var finish = new BoundingBox(new DoubleVec3(10, 64, 10), new DoubleVec3(11, 65, 11));
-var packet = new ParkourJoinPacket("Example Parkour", startPos, finish, IntersectionType.Intersect, null);
+var packet = new ParkourJoinPacket("Example Parkour", "Hard", startPos, List.of(split), finish, IntersectionType.Intersect, null);
 ParkourProtocolService.get().sendPacket(player.getUniqueId(), packet);
 ```
 
@@ -217,10 +218,13 @@ A session ends when the client disconnects or the server sends a new `ServerLogi
 | 2  | ServerLoginPacket        | –                                         | S2C  |
 | 3  | GrantPermissionPacket    | `permission: String`                      | S2C  |
 | 4  | RevokePermissionPacket   | `permission: String`                      | S2C  |
-| 5  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, intersectionType: IntersectionType, personalBest: Long?` | S2C  |
+| 5  | ParkourJoinPacket        | `name: String, difficulty: String?, startPosition: DoubleVec3, splits: List<Split>, finish: BoundingBox, intersectionType: IntersectionType, personalBest: Long?` | S2C  |
 | 6  | ParkourLeavePacket       | –                                         | S2C  |
 | 7  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox, mode: LandingBlockMode` | S2C  |
 | 8  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
+
+A `Split` is encoded as `box: BoundingBox, intersectionType: IntersectionType, name: String?, personalBest: Long?`.
+Splits are listed in display order; clients should not assume the player reaches them in that order.
 
 ## Contributing
 
