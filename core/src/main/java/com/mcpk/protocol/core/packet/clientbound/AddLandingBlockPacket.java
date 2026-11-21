@@ -1,5 +1,6 @@
 package com.mcpk.protocol.core.packet.clientbound;
 
+import com.mcpk.protocol.core.exception.MalformedPacketException;
 import com.mcpk.protocol.core.io.PacketReader;
 import com.mcpk.protocol.core.io.PacketWriter;
 import com.mcpk.protocol.core.model.BoundingBox;
@@ -53,7 +54,7 @@ public final class AddLandingBlockPacket implements ClientboundPacket {
     int mode = reader.readVarInt();
     LandingBlockMode[] modes = LandingBlockMode.values();
     if (mode < 0 || mode >= modes.length) {
-      throw new IllegalArgumentException("Invalid landing block mode: " + mode);
+      throw new MalformedPacketException("Unknown landing block mode: " + mode);
     }
     this.mode = modes[mode];
   }
