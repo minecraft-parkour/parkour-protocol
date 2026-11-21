@@ -31,12 +31,8 @@ public final class ParkourJoinPacket implements ClientboundPacket {
   /// The player usually reaches them in this order, but clients should not rely on it.
   /// Empty if the parkour has none.
   private List<Split> splits;
-  /// The box the player has to reach to finish the parkour.
-  private BoundingBox finish;
-  /// Determines when the player counts as having reached the [#finish] box.
-  private IntersectionType intersectionType;
-  /// The player's personal best on this parkour in ticks, or `null` if they have not finished it yet.
-  private @Nullable Long personalBest;
+  /// The split that finishes the parkour. Its personal best is the player's personal best on the whole parkour.
+  private Split finish;
 
   @Override
   public void read(PacketReader reader) {
@@ -44,16 +40,8 @@ public final class ParkourJoinPacket implements ClientboundPacket {
     this.difficulty = reader.readNullable(reader::readString);
 
     this.startPosition = readVec3(reader);
-    this.splits = reader.readList(() -> new Split(
-      readBox(reader),
-      readIntersectionType(reader),
-      reader.readNullable(reader::readString),
-      reader.readNullable(reader::readLong)
-    ));
-    this.finish = readBox(reader);
-    this.intersectionType = readIntersectionType(reader);
-
-    this.personalBest = reader.readNullable(reader::readLong);
+    this.splits = reader.readList(() -> readSplit(reader));
+    this.finish = readSplit(reader);
   }
 
   @Override
@@ -62,16 +50,24 @@ public final class ParkourJoinPacket implements ClientboundPacket {
     writer.writeNullable(this.difficulty, writer::writeString);
 
     writeVec3(writer, this.startPosition);
-    writer.writeCollection(this.splits, split -> {
-      writeBox(writer, split.getBox());
-      writer.writeVarInt(split.getIntersectionType().ordinal());
-      writer.writeNullable(split.getName(), writer::writeString);
-      writer.writeNullable(split.getPersonalBest(), writer::writeLong);
-    });
-    writeBox(writer, this.finish);
-    writer.writeVarInt(this.intersectionType.ordinal());
+    writer.writeCollection(this.splits, split -> writeSplit(writer, split));
+    writeSplit(writer, this.finish);
+  }
 
-    writer.writeNullable(this.personalBest, writer::writeLong);
+  private static Split readSplit(PacketReader reader) {
+    return new Split(
+      readBox(reader),
+      readIntersectionType(reader),
+      reader.readNullable(reader::readString),
+      reader.readNullable(reader::readLong)
+    );
+  }
+
+  private static void writeSplit(PacketWriter writer, Split split) {
+    writeBox(writer, split.getBox());
+    writer.writeVarInt(split.getIntersectionType().ordinal());
+    writer.writeNullable(split.getName(), writer::writeString);
+    writer.writeNullable(split.getPersonalBest(), writer::writeLong);
   }
 
   private static IntersectionType readIntersectionType(PacketReader reader) {
