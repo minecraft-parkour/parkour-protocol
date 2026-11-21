@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to publish, without a leading v (e.g. 1.0.0)"
+        description: "Version to publish, without a leading v (e.g. 0.1.0)"
         required: true
 
 # Needed to push the published artifacts to the gh-pages branch.

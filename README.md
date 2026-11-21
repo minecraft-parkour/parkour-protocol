@@ -53,7 +53,7 @@ and add `mavenLocal()`.
 Pushing a `v`-prefixed tag publishes that version:
 
 ```sh
-git tag v1.0.0 && git push origin v1.0.0
+git tag v0.1.0 && git push origin v0.1.0
 ```
 
 The tag is the source of truth for the version — the `version` in `gradle.properties` only applies to
@@ -66,7 +66,7 @@ On Fabric, depend on the `parkour-protocol` library mod:
 
 ```gradle
 dependencies {
-  modImplementation "com.mcpk.protocol:client-fabric:1.0.0"
+  modImplementation "com.mcpk.protocol:client-fabric:0.1.0"
 }
 ```
 
@@ -97,7 +97,7 @@ On Forge 1.8.9, depend on the `client-forge` library mod as a remapped mod depen
 
 ```gradle
 dependencies {
-  modImplementation "com.mcpk.protocol:client-forge:1.0.0"
+  modImplementation "com.mcpk.protocol:client-forge:0.1.0"
 }
 ```
 
@@ -140,7 +140,7 @@ On Bukkit, depend on the `server-bukkit` module and shade it into your plugin ja
 
 ```gradle
 dependencies {
-  implementation "com.mcpk.protocol:server-bukkit:1.0.0"
+  implementation "com.mcpk.protocol:server-bukkit:0.1.0"
 }
 ```
 
