@@ -39,6 +39,15 @@ subprojects {
         compileOnlyApi("org.jspecify:jspecify:1.0.0")
         compileOnly("org.projectlombok:lombok:1.18.46")
         annotationProcessor("org.projectlombok:lombok:1.18.46")
+
+        // JUnit 6 requires Java 17, so the Java 8 modules stay on the 5.x line.
+        testImplementation(platform("org.junit:junit-bom:5.14.1"))
+        testImplementation("org.junit.jupiter:junit-jupiter")
+        testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    }
+
+    tasks.withType<Test>().configureEach {
+        useJUnitPlatform()
     }
 
     // Default to a Java 8 toolchain to ensure compatibility with minecraft 1.8.
