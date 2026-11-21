@@ -45,8 +45,9 @@ public final class ParkourProtocol {
     this.register(3, GrantPermissionPacket.class);
     this.register(4, RevokePermissionPacket.class);
     this.register(5, ParkourJoinPacket.class);
-    this.register(6, AddLandingBlockPacket.class);
-    this.register(7, RemoveLandingBlockPacket.class);
+    this.register(6, ParkourLeavePacket.class);
+    this.register(7, AddLandingBlockPacket.class);
+    this.register(8, RemoveLandingBlockPacket.class);
   }
 
   /// Serializes a packet into a byte array ready for transmission.

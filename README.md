@@ -218,8 +218,9 @@ A session ends when the client disconnects or the server sends a new `ServerLogi
 | 3  | GrantPermissionPacket    | `permission: String`                      | S2C  |
 | 4  | RevokePermissionPacket   | `permission: String`                      | S2C  |
 | 5  | ParkourJoinPacket        | `name: String, startPosition: DoubleVec3, finish: BoundingBox, intersectionType: IntersectionType, personalBest: Long?` | S2C  |
-| 6  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox, mode: LandingBlockMode` | S2C  |
-| 7  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
+| 6  | ParkourLeavePacket       | –                                         | S2C  |
+| 7  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox, mode: LandingBlockMode` | S2C  |
+| 8  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
 
 ## Contributing
 
