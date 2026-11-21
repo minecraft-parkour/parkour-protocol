@@ -25,7 +25,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     new ConcurrentHashMap<>();
   private final Map<UUID, Player> players = new ConcurrentHashMap<>();
 
-  protected boolean initialized;
+  protected volatile boolean initialized;
 
 
   protected void ensureInitialized() {
