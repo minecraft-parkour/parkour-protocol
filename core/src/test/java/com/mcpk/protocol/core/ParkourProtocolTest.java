@@ -102,7 +102,13 @@ class ParkourProtocolTest {
     ParkourJoinPacket packet =
       new ParkourJoinPacket("Example Parkour", new DoubleVec3(0.5, 64, -3.25), BOX, intersectionType, 1234L);
 
-    assertEquals(packet, this.roundTrip(packet));
+    ParkourJoinPacket decoded = this.roundTrip(packet);
+
+    assertEquals("Example Parkour", decoded.getName());
+    assertEquals(new DoubleVec3(0.5, 64, -3.25), decoded.getStartPosition());
+    assertEquals(BOX, decoded.getFinish());
+    assertEquals(intersectionType, decoded.getIntersectionType());
+    assertEquals(1234L, decoded.getPersonalBest());
   }
 
   @Test
@@ -112,8 +118,11 @@ class ParkourProtocolTest {
 
     ParkourJoinPacket decoded = this.roundTrip(packet);
 
+    assertEquals("Example Parkour", decoded.getName());
+    assertEquals(new DoubleVec3(0, 64, 0), decoded.getStartPosition());
+    assertEquals(BOX, decoded.getFinish());
+    assertEquals(IntersectionType.Intersect, decoded.getIntersectionType());
     assertNull(decoded.getPersonalBest());
-    assertEquals(packet, decoded);
   }
 
   @ParameterizedTest
