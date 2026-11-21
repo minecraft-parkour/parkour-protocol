@@ -9,14 +9,14 @@ import com.mcpk.protocol.core.model.IntersectionType;
 import com.mcpk.protocol.core.packet.ClientboundPacket;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 /// Sent when a player joins a parkour, describing the run the client should track.
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-@Data
+@Getter
 public final class ParkourJoinPacket implements ClientboundPacket {
 
   private String name;
