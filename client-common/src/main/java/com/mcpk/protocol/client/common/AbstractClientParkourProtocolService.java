@@ -80,6 +80,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// [ServerLoginPacket]. Every other packet
   /// updates the session and is then dispatched to all handlers registered for its type.
   /// Packets received outside a session are dropped.
+  /// An exception thrown by one handler is logged and does not prevent the others from running.
   @SuppressWarnings({"unchecked", "rawtypes"})
   protected void handleIncoming(WirePacket packet) {
     if (packet instanceof ServerHelloPacket) {
@@ -114,6 +115,14 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     ClientboundPacket received = (ClientboundPacket) packet;
     Set<PacketHandler<? extends ClientboundPacket>> matching =
       this.handlers.getOrDefault(received.getClass(), Collections.emptySet());
-    matching.forEach(handler -> ((PacketHandler) handler).handle(received));
+
+    for (PacketHandler handler : matching) {
+      try {
+        handler.handle(received);
+      } catch (Exception e) {
+        this.logger().error(
+          "Failed to handle parkour protocol packet " + packet.getClass().getSimpleName(), e);
+      }
+    }
   }
 }
