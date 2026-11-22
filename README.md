@@ -13,13 +13,16 @@ A server that speaks it can advertise the active parkour — its name, difficult
 
 ## Integration
 
-All artifacts are published under the Maven group `org.mcpk.protocol` to a Maven repository hosted on GitHub Pages:
+All artifacts are published to Maven Central under the group `org.mcpk.protocol`:
 
 ```gradle
 repositories {
-  maven { url "https://minecraft-parkour.github.io/parkour-protocol/" }
+  mavenCentral()
 }
 ```
+
+Fabric mods should bundle `client-fabric` into their own jar with Loom's `include(...)` rather than ask players to
+install it as a separate mod. If several mods bundle it, Fabric Loader loads only the newest version.
 
 Pick the guide for your platform:
 

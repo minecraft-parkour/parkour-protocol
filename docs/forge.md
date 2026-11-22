@@ -7,11 +7,11 @@ Since Forge 1.8.9 has no jar-in-jar, the `client-forge` jar bundles `core` and `
 
 ## Setup
 
-Add the Parkour Protocol Maven repository:
+The artifacts are on Maven Central:
 
 ```gradle
 repositories {
-  maven { url "https://minecraft-parkour.github.io/parkour-protocol/" }
+  mavenCentral()
 }
 ```
 

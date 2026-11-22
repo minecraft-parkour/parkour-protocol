@@ -5,23 +5,27 @@ The `client-fabric` module is a library mod that owns the `parkour:protocol` plu
 
 ## Setup
 
-Add the Parkour Protocol Maven repository:
+The artifacts are on Maven Central:
 
 ```gradle
 repositories {
-  maven { url "https://minecraft-parkour.github.io/parkour-protocol/" }
+  mavenCentral()
 }
 ```
 
-Depend on `client-fabric` as a remapped mod dependency:
+Depend on `client-fabric` as a remapped mod dependency and bundle it into your mod jar with `include`:
 
 ```gradle
 dependencies {
   modImplementation "org.mcpk.protocol:client-fabric:0.1.0"
+  include "org.mcpk.protocol:client-fabric:0.1.0"
 }
 ```
 
-and declare it as a dependency in your `fabric.mod.json`:
+Players then only install your mod. If several mods bundle the library, Fabric Loader loads only the newest
+version, so they all share one `parkour:protocol` channel.
+
+Declare it as a dependency in your `fabric.mod.json`, too:
 
 ```json
 "depends": {

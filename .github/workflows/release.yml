@@ -9,11 +9,11 @@ on:
         description: "Version to publish, without a leading v (e.g. 0.1.0)"
         required: true
 
-# Needed to push the published artifacts to the gh-pages branch.
+# The upload only needs the secrets, not write access to the repo.
 permissions:
-  contents: write
+  contents: read
 
-# Two releases publishing to gh-pages at once would race on the push.
+# Two releases at once would upload two deployments of overlapping versions.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -56,45 +56,92 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Publish into the repository tree
+      # Fails before the build if a secret is missing, instead of uploading an unsigned bundle.
+      - name: Check secrets
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          missing=0
+          for name in CENTRAL_USERNAME CENTRAL_PASSWORD SIGNING_KEY SIGNING_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing secret: $name" >&2
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # Builds, signs and publishes every module into one staging directory, then zips it
+      # into the bundle the Central Portal expects.
+      - name: Build the Central bundle
+        env:
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
         run: >
-          ./gradlew publishAllPublicationsToPagesRepository
+          ./gradlew build centralBundle
           -Pversion=${{ steps.version.outputs.version }}
           -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
           --stacktrace
 
-      # gh-pages accumulates every release, so the new version is layered onto the
-      # existing tree rather than replacing it.
-      - name: Push to gh-pages
+      # Central rejects unsigned files anyway, but this fails with a clearer message.
+      - name: Check signatures
+        run: |
+          unsigned=$(find build/staging-deploy -type f \( -name '*.jar' -o -name '*.pom' -o -name '*.module' \) \
+            -exec sh -c '[ -f "$1.asc" ] || echo "$1"' _ {} \;)
+          if [ -n "$unsigned" ]; then
+            echo "Unsigned files:" >&2
+            echo "$unsigned" >&2
+            exit 1
+          fi
+
+      # USER_MANAGED: Central validates the deployment and then waits for a manual
+      # "Publish" in the portal. Releases on Central can never be deleted, so nothing
+      # goes public without that click.
+      - name: Upload to the Central Portal
         env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          pages="${RUNNER_TEMP}/pages"
+          api="https://central.sonatype.com/api/v1/publisher"
+          token=$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 -w0)
+          echo "::add-mask::$token"
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          name=$(jq -rn --arg name "parkour-protocol $VERSION" '$name | @uri')
+          deployment=$(curl --fail-with-body -sS \
+            -H "Authorization: Bearer $token" \
+            --form "bundle=@build/central/central-bundle.zip" \
+            "$api/upload?publishingType=USER_MANAGED&name=$name")
+          echo "Uploaded deployment $deployment"
 
-          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
-            git fetch --depth=1 origin gh-pages
-            # -B resets the local branch if one already exists, so a re-run cannot
-            # fail on "a branch named 'gh-pages' already exists".
-            git worktree add -B gh-pages "$pages" origin/gh-pages
-          else
-            echo "gh-pages does not exist yet, creating it"
-            git worktree add --detach "$pages"
-            git -C "$pages" checkout --orphan gh-pages
-            git -C "$pages" rm -rf --quiet . 2>/dev/null || true
-          fi
+          # Validation usually takes a minute or two.
+          for _ in $(seq 60); do
+            status=$(curl --fail-with-body -sS -X POST \
+              -H "Authorization: Bearer $token" \
+              "$api/status?id=$deployment")
+            state=$(jq -r .deploymentState <<<"$status")
+            echo "State: $state"
+            case "$state" in
+              VALIDATED)
+                {
+                  echo "### parkour-protocol $VERSION is validated"
+                  echo
+                  echo "Deployment \`$deployment\` waits in the [Central Portal](https://central.sonatype.com/publishing/deployments)."
+                  echo "Publish it there, or drop it. Publishing can't be undone."
+                } >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              FAILED)
+                echo "Central rejected the deployment:" >&2
+                jq . <<<"$status" >&2
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
 
-          cp -R build/maven-repo/. "$pages/"
-          # Stops GitHub Pages from running the files through Jekyll.
-          touch "$pages/.nojekyll"
-
-          git -C "$pages" add -A
-          if git -C "$pages" diff --cached --quiet; then
-            echo "Nothing changed, skipping push"
-          else
-            git -C "$pages" commit -m "Publish $VERSION"
-            git -C "$pages" push origin gh-pages
-          fi
+          echo "Deployment $deployment was not validated within 10 minutes; check the Central Portal." >&2
+          exit 1
