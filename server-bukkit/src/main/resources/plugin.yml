@@ -1,4 +1,4 @@
 name: ParkourProtocol
 version: '${version}'
 api-version: '1.13'
-main: com.mcpk.protocol.server.bukkit.ParkourProtocolPlugin
+main: org.mcpk.protocol.server.bukkit.ParkourProtocolPlugin

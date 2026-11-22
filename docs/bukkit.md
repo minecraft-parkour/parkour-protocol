@@ -22,7 +22,7 @@ Depend on `server-bukkit` and shade it into your plugin jar (e.g. with the [Shad
 
 ```gradle
 dependencies {
-  implementation "com.mcpk.protocol:server-bukkit:0.1.0"
+  implementation "org.mcpk.protocol:server-bukkit:0.1.0"
 }
 ```
 

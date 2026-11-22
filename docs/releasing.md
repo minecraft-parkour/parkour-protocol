@@ -1,6 +1,6 @@
 # Releasing
 
-All artifacts are published under the Maven group `com.mcpk.protocol` to a Maven repository hosted on GitHub Pages:
+All artifacts are published under the Maven group `org.mcpk.protocol` to a Maven repository hosted on GitHub Pages:
 `https://minecraft-parkour.github.io/parkour-protocol/`.
 
 Pushing a `v`-prefixed tag publishes that version:

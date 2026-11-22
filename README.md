@@ -13,7 +13,7 @@ A server that speaks it can advertise the active parkour — its name, difficult
 
 ## Integration
 
-All artifacts are published under the Maven group `com.mcpk.protocol` to a Maven repository hosted on GitHub Pages:
+All artifacts are published under the Maven group `org.mcpk.protocol` to a Maven repository hosted on GitHub Pages:
 
 ```gradle
 repositories {

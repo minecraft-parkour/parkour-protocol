@@ -1,0 +1,16 @@
+package org.mcpk.protocol.core;
+
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
+// Note: No abstraction layer to share handlers between server and client implementations to keep strong type safety
+//       on the registerHandler functions.
+/// Entry point for interacting with the Parkour Protocol on either side.
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public abstract class AbstractParkourProtocolService {
+
+  protected final ParkourProtocol protocol = new ParkourProtocol();
+
+  /// @return the logger backed by the platform's logging system
+  protected abstract ProtocolLogger logger();
+}

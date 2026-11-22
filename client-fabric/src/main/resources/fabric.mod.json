@@ -14,7 +14,7 @@
 
   "environment": "client",
   "entrypoints": {
-    "client": ["com.mcpk.protocol.client.fabric.ParkourProtocolClientInitializer"]
+    "client": ["org.mcpk.protocol.client.fabric.ParkourProtocolClientInitializer"]
   },
 
   "depends": {

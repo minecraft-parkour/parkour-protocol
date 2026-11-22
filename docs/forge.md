@@ -19,7 +19,7 @@ Depend on `client-forge` as a remapped mod dependency (e.g. with [Essential Loom
 
 ```gradle
 dependencies {
-  modImplementation "com.mcpk.protocol:client-forge:0.1.0"
+  modImplementation "org.mcpk.protocol:client-forge:0.1.0"
 }
 ```
 

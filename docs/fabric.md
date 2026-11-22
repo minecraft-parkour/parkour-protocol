@@ -17,7 +17,7 @@ Depend on `client-fabric` as a remapped mod dependency:
 
 ```gradle
 dependencies {
-  modImplementation "com.mcpk.protocol:client-fabric:0.1.0"
+  modImplementation "org.mcpk.protocol:client-fabric:0.1.0"
 }
 ```
 
