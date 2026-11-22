@@ -66,6 +66,13 @@ java {
     withJavadocJar()
 }
 
+// The shadow plugin adds the dev jar to the java component. It still uses named mappings and
+// only feeds remapJar, so it must not be published. Shadow registers the variant late, hence afterEvaluate.
+afterEvaluate {
+    (components["java"] as AdhocComponentWithVariants)
+        .withVariantsFromConfiguration(configurations["shadowRuntimeElements"]) { skip() }
+}
+
 publishing {
     publications {
         create<MavenPublication>("mavenJava") {
