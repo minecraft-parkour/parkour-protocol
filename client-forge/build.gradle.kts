@@ -62,6 +62,8 @@ tasks.named<RemapJarTask>("remapJar") {
 
 java {
     withSourcesJar()
+    // Required by Maven Central.
+    withJavadocJar()
 }
 
 publishing {

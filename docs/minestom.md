@@ -5,12 +5,11 @@ The `server-minestom` module listens for the `parkour:protocol` plugin channel r
 
 ## Setup
 
-Add the Parkour Protocol Maven repository:
+The artifacts are on Maven Central:
 
 ```gradle
 repositories {
   mavenCentral()
-  maven { url "https://minecraft-parkour.github.io/parkour-protocol/" }
 }
 ```
 

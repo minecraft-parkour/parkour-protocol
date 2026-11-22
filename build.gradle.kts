@@ -3,6 +3,28 @@ plugins {
     id("com.gradleup.shadow") version "9.4.1" apply false
 }
 
+// Releases go to Maven Central. Every module publishes into one staging directory, which is
+// zipped into a single bundle and uploaded to the Central Portal as one deployment.
+val stagingDir = layout.buildDirectory.dir("staging-deploy")
+
+val cleanStaging by tasks.registering(Delete::class) {
+    description = "Deletes the staging directory, so a bundle never carries leftovers of an earlier build."
+    delete(stagingDir)
+}
+
+tasks.register<Zip>("centralBundle") {
+    group = "publishing"
+    description = "Publishes every module into the staging directory and zips it into a Central Portal bundle."
+    // Every subproject publishes, including the Loom-based client mods.
+    dependsOn(subprojects.map { "${it.path}:publishAllPublicationsToStagingRepository" })
+    from(stagingDir) {
+        // Central builds its own metadata; the bundle only carries the artifacts.
+        exclude("**/maven-metadata.xml*")
+    }
+    destinationDirectory = layout.buildDirectory.dir("central")
+    archiveFileName = "central-bundle.zip"
+}
+
 subprojects {
     plugins.apply("java-library")
 
@@ -32,7 +54,7 @@ subprojects {
         plugins.apply("maven-publish")
 
         // Sources and javadoc are required by Maven Central and useful in any IDE.
-        // client-fabric adds its own sources jar via Loom and publishes no javadoc.
+        // The client mods set up their own sources and javadoc jars next to Loom.
         java {
             withSourcesJar()
             withJavadocJar()
@@ -54,16 +76,15 @@ subprojects {
         }
     }
 
-    // Applies to client-fabric too, which applies maven-publish in its own build file.
+    // Applies to the client mods too, which apply maven-publish in their own build files.
     plugins.withId("maven-publish") {
+        plugins.apply("signing")
+
         extensions.configure<PublishingExtension> {
             repositories {
                 maven {
-                    name = "pages"
-                    // Every module publishes into one directory tree at the root of the build.
-                    // CI pushes that tree to the gh-pages branch, which GitHub Pages then
-                    // serves as a plain Maven repository.
-                    url = uri(rootProject.layout.buildDirectory.dir("maven-repo").get().asFile)
+                    name = "staging"
+                    url = uri(stagingDir.get().asFile)
                 }
             }
 
@@ -102,6 +123,21 @@ subprojects {
                     }
                 }
             }
+        }
+
+        // Maven Central requires a signature for every file. CI passes the key as the
+        // signingKey and signingPassword properties; without them (e.g. publishToMavenLocal
+        // on a dev machine) nothing is signed.
+        val signingKey = providers.gradleProperty("signingKey").orNull
+        if (signingKey != null) {
+            extensions.configure<SigningExtension> {
+                useInMemoryPgpKeys(signingKey, providers.gradleProperty("signingPassword").orNull)
+                sign(extensions.getByType<PublishingExtension>().publications)
+            }
+        }
+
+        tasks.matching { it.name.endsWith("ToStagingRepository") }.configureEach {
+            dependsOn(cleanStaging)
         }
     }
 }
