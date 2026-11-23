@@ -5,8 +5,8 @@ evaluationDependsOn(":mod-a")
 evaluationDependsOn(":mod-b")
 
 val prepareMods = tasks.register<Sync>("prepareMods") {
-    from(project(":mod-a").tasks.named("remapJar"))
-    from(project(":mod-b").tasks.named("remapJar"))
+    from(project(":mod-a").tasks.named("jar"))
+    from(project(":mod-b").tasks.named("jar"))
     into(layout.projectDirectory.dir("run/mods"))
 }
 

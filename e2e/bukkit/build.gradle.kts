@@ -35,9 +35,9 @@ sourceSets.main {
     java.srcDir("../shared/src/main/java")
 }
 
-// One server per client under test: Forge 1.8.9 joins 1.8.8, Fabric 1.20.5 joins 1.20.6 (same protocol),
-// and Fabric 1.21.11 joins 1.21.11. Each runs in its own directory under run/.
-val servers = mapOf("1.8.8" to 8, "1.20.6" to 21, "1.21.11" to 21)
+// One server per client under test: Forge 1.8.9 joins 1.8.8, and Fabric joins the Paper build of the
+// same Minecraft version (26.1.2, 26.3). Each runs in its own directory under run/.
+val servers = mapOf("1.8.8" to 8, "26.1.2" to 25, "26.3" to 25)
 
 servers.forEach { (minecraftVersion, javaVersion) ->
     tasks.register<RunServer>("runServer_" + minecraftVersion.replace('.', '_')) {
@@ -55,7 +55,7 @@ servers.forEach { (minecraftVersion, javaVersion) ->
             // Dev clients are not authenticated. Written only once, so manual edits survive.
             val properties = dir.resolve("server.properties")
             if (!properties.exists()) {
-                properties.writeText("online-mode=false\nspawn-protection=0\ngamemode=creative\n")
+                properties.writeText("online-mode=false\nwhite-list=false\nspawn-protection=0\ngamemode=creative\n")
             }
             // 1.8.8 ignores the eula system property that run-paper sets.
             dir.resolve("eula.txt").writeText("eula=true\n")

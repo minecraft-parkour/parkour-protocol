@@ -1,12 +1,12 @@
 package org.mcpk.protocol.e2e.fabric.a;
 
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.mcpk.protocol.client.fabric.ParkourProtocolService;
 import org.mcpk.protocol.core.model.CommonPermissions;
 import org.mcpk.protocol.core.packet.ClientboundPacket;
@@ -39,7 +39,7 @@ public final class E2EFabricModA implements ClientModInitializer {
     register(RemoveLandingBlockPacket.class);
 
     ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-      dispatcher.register(ClientCommandManager.literal("e2e").executes(context -> {
+      dispatcher.register(ClientCommands.literal("e2e").executes(context -> {
         ParkourProtocolService service = ParkourProtocolService.get();
         chat("session: " + (service.getSession() != null ? "active" : "none")
           + ", EXECUTE_MACROS: " + service.hasPermission(CommonPermissions.EXECUTE_MACROS));
@@ -54,7 +54,7 @@ public final class E2EFabricModA implements ClientModInitializer {
   private <P extends ClientboundPacket> void register(Class<P> type) {
     ParkourProtocolService service = ParkourProtocolService.get();
     service.registerHandler(type, packet -> {
-      boolean onClientThread = MinecraftClient.getInstance().isOnThread();
+      boolean onClientThread = Minecraft.getInstance().isSameThread();
       String result = this.report.record(packet, service.getSession(), service.hasPermission(CommonPermissions.EXECUTE_MACROS));
       if (!onClientThread) {
         result = "FAIL handler ran off the client thread; " + result;
@@ -81,9 +81,9 @@ public final class E2EFabricModA implements ClientModInitializer {
   }
 
   private static void chat(String message) {
-    MinecraftClient client = MinecraftClient.getInstance();
-    if (client.inGameHud != null) {
-      client.inGameHud.getChatHud().addMessage(Text.literal("[e2e-a] " + message));
+    Minecraft client = Minecraft.getInstance();
+    if (client.player != null) {
+      client.player.sendSystemMessage(Component.literal("[e2e-a] " + message));
     }
   }
 }

@@ -3,8 +3,8 @@ package org.mcpk.protocol.e2e.fabric.b;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.mcpk.protocol.client.fabric.ParkourProtocolService;
 import org.mcpk.protocol.core.packet.clientbound.ParkourJoinPacket;
 import org.slf4j.Logger;
@@ -22,9 +22,9 @@ public final class E2EFabricModB implements ClientModInitializer {
     ParkourProtocolService.get().registerHandler(ParkourJoinPacket.class, packet -> {
       String message = "received Join '" + packet.getName() + "'; " + versions();
       LOGGER.info(message);
-      MinecraftClient client = MinecraftClient.getInstance();
-      if (client.inGameHud != null) {
-        client.inGameHud.getChatHud().addMessage(Text.literal("[e2e-b] " + message));
+      Minecraft client = Minecraft.getInstance();
+      if (client.player != null) {
+        client.player.sendSystemMessage(Component.literal("[e2e-b] " + message));
       }
     });
 
