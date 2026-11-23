@@ -38,11 +38,7 @@ public final class ParkourProtocol {
   private final Map<Integer, PacketRegistration<?>> byId = new HashMap<>();
   private final Map<Class<? extends WirePacket>, PacketRegistration<?>> byClass = new HashMap<>();
 
-  private final ProtocolLogger logger;
-
-  /// @param logger receives warnings about packets that are accepted despite irregularities
-  ParkourProtocol(ProtocolLogger logger) {
-    this.logger = logger;
+  ParkourProtocol() {
     this.register(0, ServerHelloPacket.class);
     this.register(1, ClientLoginPacket.class);
     this.register(2, ServerLoginResultPacket.class);
@@ -71,7 +67,6 @@ public final class ParkourProtocol {
   /// packet type, and populates it by reading the remaining bytes.
   /// @param data the byte array to deserialize
   /// @return the deserialized packet
-  /// Bytes left over after the packet are ignored and logged as a warning.
   /// @throws MalformedPacketException if the packet id is unknown or the data is truncated or invalid
   public WirePacket deserialize(byte[] data) {
     try {
@@ -85,11 +80,6 @@ public final class ParkourProtocol {
 
       WirePacket packet = registration.newInstance();
       packet.read(reader);
-      if (reader.remaining() > 0) {
-        // Tolerated so that a later protocol version can append fields to an existing packet.
-        this.logger.warn("Ignoring " + reader.remaining() + " unexpected trailing bytes after "
-          + packet.getClass().getSimpleName());
-      }
       return packet;
     } catch (BufferUnderflowException e) {
       throw new MalformedPacketException("Packet data is truncated");
