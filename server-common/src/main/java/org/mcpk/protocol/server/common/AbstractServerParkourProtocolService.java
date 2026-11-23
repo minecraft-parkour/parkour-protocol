@@ -42,6 +42,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
 
   /// Registers a handler for the given packet type.
   /// Multiple handlers can be registered for the same packet type, and all will be invoked upon receipt.
+  /// Handlers only receive packets from players with a session.
   ///
   /// The handshake is handled by the service itself; listen for the platform's session start event instead.
   public <P extends ServerboundPacket> void registerHandler(Class<P> packetClass, PacketHandler<P> handler) {
@@ -65,6 +66,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
 
   /// Handles a received packet. The handshake is processed internally;
   /// every other packet is dispatched to all handlers registered for its type.
+  /// Packets from players without a session are dropped.
   /// An exception thrown by one handler is logged and does not prevent the others from running.
   @SuppressWarnings({"unchecked", "rawtypes"})
   protected void handleIncoming(WirePacket packet, UUID sender) {
@@ -74,6 +76,12 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
     if (!(packet instanceof ServerboundPacket)) {
       this.logger().warn("Ignoring unexpected " + packet.getClass().getSimpleName() + " from " + sender);
+      return;
+    }
+
+    if (!this.players.containsKey(sender)) {
+      this.logger().warn("Dropping " + packet.getClass().getSimpleName() + " from " + sender
+        + " received outside of a session");
       return;
     }
 
