@@ -37,7 +37,7 @@ public final class ParkourProtocolService extends AbstractClientParkourProtocolS
   }
 
   static void setup() {
-    ClientPlayNetworking.registerGlobalReceiver(ParkourPacketPayload.ID, INSTANCE::handleReceive);
+    ClientPlayNetworking.registerGlobalReceiver(ParkourPacketPayload.TYPE, INSTANCE::handleReceive);
     ClientPlayConnectionEvents.DISCONNECT.register(
       (handler, client) -> INSTANCE.endSession());
   }

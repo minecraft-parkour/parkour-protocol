@@ -11,8 +11,8 @@ public final class ParkourProtocolClientInitializer implements ClientModInitiali
 
   @Override
   public void onInitializeClient() {
-    PayloadTypeRegistry.playC2S().register(ParkourPacketPayload.ID, ParkourPacketPayload.CODEC);
-    PayloadTypeRegistry.playS2C().register(ParkourPacketPayload.ID, ParkourPacketPayload.CODEC);
+    PayloadTypeRegistry.serverboundPlay().register(ParkourPacketPayload.TYPE, ParkourPacketPayload.CODEC);
+    PayloadTypeRegistry.clientboundPlay().register(ParkourPacketPayload.TYPE, ParkourPacketPayload.CODEC);
 
     ParkourProtocolService.setup();
 

@@ -1,8 +1,7 @@
 plugins {
-    // The -remap variant of Loom, since 1.20.5 is obfuscated and needs yarn mappings.
-    id 'net.fabricmc.fabric-loom-remap' version '1.17.14'
-    // Consumers resolve this mod from maven as a remapped mod dependency.
-    // Loom swaps the java component's artifact for the remapped jar.
+    // Plain Loom without remapping: from 26.1 on, Minecraft is unobfuscated, so the mod is
+    // compiled against and shipped with Mojang's names.
+    id 'net.fabricmc.fabric-loom' version '1.19.4'
     id 'maven-publish'
 }
 
@@ -14,15 +13,15 @@ base {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+
     // Compile-only, so the published metadata does not push our Loader and Fabric API versions onto
     // consumers. Every Fabric installation has a Loader, and fabric.mod.json declares the networking module.
-    modCompileOnly "net.fabricmc:fabric-loader:${project.loader_version}"
-    modCompileOnly fabricApi.module("fabric-networking-api-v1", project.fabric_version)
+    compileOnly "net.fabricmc:fabric-loader:${project.loader_version}"
+    compileOnly fabricApi.module("fabric-networking-api-v1", project.fabric_version)
 
-    // The full Fabric API and the Loader for the dev client only; modLocalRuntime is never published.
-    modLocalRuntime "net.fabricmc:fabric-loader:${project.loader_version}"
-    modLocalRuntime "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // The full Fabric API and the Loader for the dev client only; localRuntime is never published.
+    localRuntime "net.fabricmc:fabric-loader:${project.loader_version}"
+    localRuntime "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     api project(":client-common")
     // Nest the plain-Java protocol modules into the mod jar so it works standalone in mods/.
@@ -32,14 +31,15 @@ dependencies {
 
 processResources {
     inputs.property "version", project.version
-    filteringCharset "UTF-8"
+    filteringCharset = "UTF-8"
 
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }
 }
 
-def targetJavaVersion = 21
+// Minecraft 26.1 requires Java 25.
+def targetJavaVersion = 25
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
     it.options.release.set(targetJavaVersion)
@@ -55,8 +55,7 @@ publishing {
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
-    // Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-    // if it is present.
+    // Loom will automatically attach sourcesJar to the "build" task if it is present.
     withSourcesJar()
     // Required by Maven Central.
     withJavadocJar()

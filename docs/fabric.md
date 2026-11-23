@@ -3,6 +3,9 @@
 The `client-fabric` module is a library mod that owns the `parkour:protocol` plugin channel and performs the
 [handshake](handshake.md) automatically. Your mod only talks to the `ParkourProtocolService`.
 
+It supports Minecraft 26.1 and newer. Since 26.1, Minecraft is unobfuscated, so the library uses Mojang's
+names and needs no remapping. Older versions, which need intermediary mappings, are not supported.
+
 ## Setup
 
 The artifacts are on Maven Central:
@@ -13,11 +16,12 @@ repositories {
 }
 ```
 
-Depend on `client-fabric` as a remapped mod dependency and bundle it into your mod jar with `include`:
+Depend on `client-fabric` and bundle it into your mod jar with `include`. With Loom for unobfuscated
+versions (`net.fabricmc.fabric-loom`), it is a normal dependency:
 
 ```gradle
 dependencies {
-  modImplementation "org.mcpk.protocol:client-fabric:0.1.0"
+  implementation "org.mcpk.protocol:client-fabric:0.1.0"
   include "org.mcpk.protocol:client-fabric:0.1.0"
 }
 ```

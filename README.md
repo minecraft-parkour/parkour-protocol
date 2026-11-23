@@ -28,7 +28,7 @@ Pick the guide for your platform:
 
 | Platform        | Module            | Guide                              |
 |-----------------|-------------------|------------------------------------|
-| Fabric          | `client-fabric`   | [docs/fabric.md](docs/fabric.md)   |
+| Fabric 26.1+    | `client-fabric`   | [docs/fabric.md](docs/fabric.md)   |
 | Forge 1.8.9     | `client-forge`    | [docs/forge.md](docs/forge.md)     |
 | Bukkit          | `server-bukkit`   | [docs/bukkit.md](docs/bukkit.md)   |
 | Minestom        | `server-minestom` | [docs/minestom.md](docs/minestom.md) |

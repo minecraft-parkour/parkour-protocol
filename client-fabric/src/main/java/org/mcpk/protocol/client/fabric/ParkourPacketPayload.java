@@ -1,22 +1,22 @@
 package org.mcpk.protocol.client.fabric;
 
 import org.mcpk.protocol.core.ParkourProtocol;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 
 import java.util.Objects;
 
-/// The [CustomPayload] carrying serialized parkour protocol packets over the dedicated plugin channel.
+/// The [CustomPacketPayload] carrying serialized parkour protocol packets over the dedicated plugin channel.
 ///
 /// @param data the serialized packet bytes, as produced by [ParkourProtocol#serialize]
-public record ParkourPacketPayload(byte[] data) implements CustomPayload {
+public record ParkourPacketPayload(byte[] data) implements CustomPacketPayload {
 
-  public static final CustomPayload.Id<ParkourPacketPayload> ID =
-    new CustomPayload.Id<>(Objects.requireNonNull(Identifier.tryParse(ParkourProtocol.MESSENGER_CHANNEL)));
+  public static final CustomPacketPayload.Type<ParkourPacketPayload> TYPE =
+    new CustomPacketPayload.Type<>(Objects.requireNonNull(Identifier.tryParse(ParkourProtocol.MESSENGER_CHANNEL)));
 
-  public static final PacketCodec<PacketByteBuf, ParkourPacketPayload> CODEC = CustomPayload.codecOf(
+  public static final StreamCodec<FriendlyByteBuf, ParkourPacketPayload> CODEC = CustomPacketPayload.codec(
     (payload, buf) -> buf.writeBytes(payload.data),
     buf -> {
       byte[] data = new byte[buf.readableBytes()];
@@ -26,7 +26,7 @@ public record ParkourPacketPayload(byte[] data) implements CustomPayload {
   );
 
   @Override
-  public Id<? extends CustomPayload> getId() {
-    return ID;
+  public Type<? extends CustomPacketPayload> type() {
+    return TYPE;
   }
 }
