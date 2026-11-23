@@ -48,7 +48,7 @@ Send [packets](../README.md#packets) to a player by their UUID. Players whose cl
 
 ```java
 var startPos = new DoubleVec3(0, 64, 0);
-var finish = new Split(new BoundingBox(new DoubleVec3(10, 64, 10), new DoubleVec3(11, 65, 11)), IntersectionType.Intersect, null, null);
+var finish = new Split(new BoundingBox(new DoubleVec3(10, 64, 10), new DoubleVec3(11, 65, 11)), IntersectionType.INTERSECT, null, null);
 var packet = new ParkourJoinPacket("Example Parkour", "Hard", startPos, List.of(), finish);
 ParkourProtocolService.get().sendPacket(player.getUuid(), packet);
 ```

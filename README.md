@@ -47,7 +47,7 @@ Packets 0 to 2 form the [handshake](docs/handshake.md) and are handled by the li
 |----|--------------------------|-------------------------------------------|------|
 | 0  | ServerHelloPacket        | –                                         | S2C  |
 | 1  | ClientLoginPacket        | `protocolVersion: Int`                    | C2S  |
-| 2  | ServerLoginPacket        | –                                         | S2C  |
+| 2  | ServerLoginResultPacket  | `success: Boolean, reason: String?`       | S2C  |
 | 3  | GrantPermissionPacket    | `permission: String`                      | S2C  |
 | 4  | RevokePermissionPacket   | `permission: String`                      | S2C  |
 | 5  | ParkourJoinPacket        | `name: String, difficulty: String?, startPosition: DoubleVec3, splits: List<Split>, finish: Split` | S2C  |

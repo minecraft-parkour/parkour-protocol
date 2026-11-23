@@ -8,7 +8,8 @@ import org.mcpk.protocol.core.packet.WirePacket;
 import org.mcpk.protocol.core.exception.MalformedPacketException;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
-import org.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
+import org.mcpk.protocol.core.packet.handshake.ServerLoginResultPacket;
+import org.mcpk.protocol.core.model.LoginRejectionReason;
 import org.mcpk.protocol.core.packet.clientbound.GrantPermissionPacket;
 import org.mcpk.protocol.core.packet.clientbound.RevokePermissionPacket;
 import org.jspecify.annotations.Nullable;
@@ -116,11 +117,11 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     this.sendHandshake(uuid, new ServerHelloPacket());
   }
 
-  /// Completes the handshake: answers the client's login with a [ServerLoginPacket], which starts a
+  /// Completes the handshake: answers the client's login with a [ServerLoginResultPacket], which starts a
   /// new session, and then announces the session through the platform's session start event.
   ///
   /// Any previous session of the same player is replaced, discarding its permissions.
-  /// A client speaking an unsupported protocol version is not answered and gets no session,
+  /// A client speaking an unsupported protocol version is rejected and gets no session,
   /// so it is treated like a client without the protocol.
   private void handleLogin(ClientLoginPacket packet, UUID sender) {
     // The client discards its session before logging in, so a previous one is over either way.
@@ -129,6 +130,10 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     if (!ParkourProtocol.isSupportedVersion(packet.getProtocolVersion())) {
       this.logger().warn("Rejecting parkour protocol login from " + sender + ": unsupported protocol version "
         + packet.getProtocolVersion() + " (server speaks " + ParkourProtocol.VERSION + ")");
+      LoginRejectionReason reason = packet.getProtocolVersion() < ParkourProtocol.VERSION
+        ? LoginRejectionReason.CLIENT_OUTDATED
+        : LoginRejectionReason.SERVER_OUTDATED;
+      this.sendHandshake(sender, ServerLoginResultPacket.rejected(reason));
       return;
     }
 
@@ -138,7 +143,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
 
     this.players.put(sender, player);
-    this.sendHandshake(sender, new ServerLoginPacket());
+    this.sendHandshake(sender, ServerLoginResultPacket.accepted());
     this.callSessionStartEvent(player);
   }
 

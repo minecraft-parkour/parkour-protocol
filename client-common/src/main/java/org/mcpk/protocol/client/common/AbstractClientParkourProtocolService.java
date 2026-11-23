@@ -3,11 +3,12 @@ package org.mcpk.protocol.client.common;
 import org.mcpk.protocol.core.AbstractParkourProtocolService;
 import org.mcpk.protocol.core.packet.ClientboundPacket;
 import org.mcpk.protocol.core.ParkourProtocol;
+import org.mcpk.protocol.core.model.LoginRejectionReason;
 import org.mcpk.protocol.core.packet.ServerboundPacket;
 import org.mcpk.protocol.core.packet.WirePacket;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
-import org.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
+import org.mcpk.protocol.core.packet.handshake.ServerLoginResultPacket;
 import org.mcpk.protocol.core.packet.clientbound.GrantPermissionPacket;
 import org.mcpk.protocol.core.packet.clientbound.RevokePermissionPacket;
 import org.jspecify.annotations.Nullable;
@@ -72,12 +73,23 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   protected void onSessionStart(ClientSession session) {
   }
 
+  /// Called after the server rejected the client's login, on the thread that handles incoming
+  /// packets. No session starts, so the client is treated like one on a server without the protocol.
+  /// Platforms may override this, e.g. to inform the player; the default logs the rejection.
+  ///
+  /// @param reason why the server rejected the login, or `null` if it gave no reason or one this
+  ///               client does not know
+  protected void onLoginRejected(@Nullable LoginRejectionReason reason) {
+    this.logger().warn("Server rejected parkour protocol login: "
+      + (reason == null ? "unknown reason" : reason.name()));
+  }
+
   /// Delivers an already validated packet to the current server over the platform's plugin channel.
   protected abstract void dispatch(WirePacket packet);
 
   /// Handles a received packet. The handshake is processed internally: the client answers a
-  /// [ServerHelloPacket] with its [ClientLoginPacket] and starts a session on the
-  /// [ServerLoginPacket]. Every other packet
+  /// [ServerHelloPacket] with its [ClientLoginPacket] and starts a session on a successful
+  /// [ServerLoginResultPacket]. Every other packet
   /// updates the session and is then dispatched to all handlers registered for its type.
   /// Packets received outside a session are dropped.
   /// An exception thrown by one handler is logged and does not prevent the others from running.
@@ -89,7 +101,13 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
       this.dispatch(new ClientLoginPacket(ParkourProtocol.VERSION));
       return;
     }
-    if (packet instanceof ServerLoginPacket) {
+    if (packet instanceof ServerLoginResultPacket) {
+      ServerLoginResultPacket login = (ServerLoginResultPacket) packet;
+      if (!login.isSuccess()) {
+        this.endSession();
+        this.onLoginRejected(login.getReason());
+        return;
+      }
       ClientSession started = new ClientSession();
       this.session = started;
       this.onSessionStart(started);

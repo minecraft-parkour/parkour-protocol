@@ -5,13 +5,13 @@ public enum LandingBlockMode {
 
   /// Will compare the bounding box with the players' hitbox at the landing tick.
   /// This will be what you want for any jump where you are trying to land on a block.
-  Land,
+  LAND,
 
   /// Will use the player hitbox of the hit tick, which is one tick after the landing tick.
   /// You will want this, for example, when trying to bounce on slime.
-  Hit,
+  HIT,
 
   /// Will compare the player hitbox at every tick the player is close to the bounding box.
   /// You will want this when trying to catch a climbable block like ladders or vines.
-  Enter,
+  ENTER,
 }

@@ -6,7 +6,7 @@ import org.mcpk.protocol.core.io.PacketWriter;
 import org.mcpk.protocol.core.packet.clientbound.*;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
-import org.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
+import org.mcpk.protocol.core.packet.handshake.ServerLoginResultPacket;
 import org.mcpk.protocol.core.packet.*;
 import lombok.RequiredArgsConstructor;
 
@@ -41,7 +41,7 @@ public final class ParkourProtocol {
   ParkourProtocol() {
     this.register(0, ServerHelloPacket.class);
     this.register(1, ClientLoginPacket.class);
-    this.register(2, ServerLoginPacket.class);
+    this.register(2, ServerLoginResultPacket.class);
     this.register(3, GrantPermissionPacket.class);
     this.register(4, RevokePermissionPacket.class);
     this.register(5, ParkourJoinPacket.class);
