@@ -3,7 +3,22 @@
 The `client-forge` module is a library mod that owns the `parkour:protocol` plugin channel and performs the
 [handshake](handshake.md) automatically. Your mod only talks to the `ParkourProtocolService`.
 
-Since Forge 1.8.9 has no jar-in-jar, the `client-forge` jar bundles `core` and `client-common`.
+## Installing for players
+
+Unlike on Fabric, your mod cannot bundle the library. Forge 1.8.9 has no jar-in-jar, so the library is a
+separate mod that players install next to yours:
+
+```
+mods/
+├── client-forge-0.1.0.jar   ← the library (mod id parkour-protocol)
+└── yourmod.jar
+```
+
+The `client-forge` jar already contains `core` and `client-common`, so this one jar is all players need.
+Several mods that use the protocol share it.
+
+Do not shade `client-forge` into your mod jar. If two mods did that, Forge would find the
+`parkour-protocol` mod twice and refuse to start. Link to the library in your mod's install instructions instead.
 
 ## Setup
 
@@ -23,7 +38,8 @@ dependencies {
 }
 ```
 
-and declare it as a dependency in your `@Mod` annotation, so it initializes before your mod:
+and declare it as a dependency in your `@Mod` annotation. Then the library initializes before your mod,
+and Forge tells players to install the library if it is missing:
 
 ```java
 @Mod(modid = "yourmod", dependencies = "required-after:parkour-protocol")
