@@ -23,3 +23,7 @@ Thumbs.db
 /demo-client/run/
 client-fabric/run
 client-forge/run
+
+# e2e test builds
+/e2e/*/run/
+/e2e/fabric/*/run/

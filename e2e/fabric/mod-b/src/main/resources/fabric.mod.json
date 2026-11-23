@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "e2e-fabric-b",
+  "version": "1.0.0",
+  "name": "Parkour Protocol E2E (B, bundles another library version)",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["org.mcpk.protocol.e2e.fabric.b.E2EFabricModB"]
+  },
+  "depends": {
+    "parkour-protocol": "*"
+  },
+  "custom": {
+    "e2e:bundledLibrary": "${bundled}"
+  }
+}
