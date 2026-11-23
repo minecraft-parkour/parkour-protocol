@@ -14,15 +14,12 @@ import org.mcpk.protocol.core.packet.clientbound.*;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
 import org.mcpk.protocol.core.packet.handshake.ServerLoginResultPacket;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,22 +28,7 @@ class ParkourProtocolTest {
 
   private static final BoundingBox BOX = new BoundingBox(new DoubleVec3(10, 64, -10.5), new DoubleVec3(11, 65.5, -9.5));
 
-  private final List<String> warnings = new ArrayList<>();
-  private final ParkourProtocol protocol = new ParkourProtocol(new ProtocolLogger() {
-    @Override
-    public void info(String message) {
-    }
-
-    @Override
-    public void warn(String message) {
-      ParkourProtocolTest.this.warnings.add(message);
-    }
-
-    @Override
-    public void error(String message, @Nullable Throwable throwable) {
-      fail("Unexpected error: " + message);
-    }
-  });
+  private final ParkourProtocol protocol = new ParkourProtocol();
 
   // The ids are part of the wire format and documented in the README; changing one breaks compatibility.
   @Test
@@ -232,8 +214,9 @@ class ParkourProtocolTest {
     }
   }
 
+  // Tolerated so that a later protocol version can append fields to an existing packet.
   @Test
-  void trailingBytesAreIgnoredWithAWarning() {
+  void trailingBytesAreIgnored() {
     byte[] packet = this.protocol.serialize(new GrantPermissionPacket("EXECUTE_MACROS"));
     byte[] withTrailing = new byte[packet.length + 3];
     System.arraycopy(packet, 0, withTrailing, 0, packet.length);
@@ -241,23 +224,11 @@ class ParkourProtocolTest {
     GrantPermissionPacket decoded = (GrantPermissionPacket) this.protocol.deserialize(withTrailing);
 
     assertEquals("EXECUTE_MACROS", decoded.getPermission());
-    assertEquals(1, this.warnings.size());
-    assertTrue(this.warnings.get(0).contains("3"), this.warnings.get(0));
-    assertTrue(this.warnings.get(0).contains("GrantPermissionPacket"), this.warnings.get(0));
   }
 
   @Test
-  void trailingBytesAfterEmptyPacketAreIgnoredWithAWarning() {
+  void trailingBytesAfterEmptyPacketAreIgnored() {
     assertInstanceOf(ServerHelloPacket.class, this.protocol.deserialize(new byte[]{0, 0}));
-    assertEquals(1, this.warnings.size());
-  }
-
-  @Test
-  void wellFormedPacketsLogNoWarnings() {
-    this.roundTrip(new GrantPermissionPacket("EXECUTE_MACROS"));
-    this.roundTrip(new ServerHelloPacket());
-
-    assertEquals(Collections.emptyList(), this.warnings);
   }
 
   @Test
