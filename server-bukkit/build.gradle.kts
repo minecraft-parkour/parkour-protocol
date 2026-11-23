@@ -16,6 +16,8 @@ dependencies {
 }
 
 tasks.processResources {
+    // Without it, Gradle considers plugin.yml up to date after a version change and keeps the old version.
+    inputs.property("version", version)
     filesMatching("plugin.yml") {
         expand("version" to version)
     }
