@@ -38,7 +38,10 @@ dependencies {
     mappings(property("mcp_mappings") as String)
     forge("net.minecraftforge:forge:${property("forge_version")}")
 
-    api(project(":client-common"))
+    // Compile-only, so the published metadata does not list client-common: its classes and core's
+    // are shaded into the mod jar, and consumers compile against that jar. localRuntime is never published.
+    compileOnly(project(":client-common"))
+    "localRuntime"(project(":client-common"))
     shadowImpl(project(":client-common"))
 }
 

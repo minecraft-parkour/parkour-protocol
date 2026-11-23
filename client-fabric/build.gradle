@@ -15,10 +15,14 @@ base {
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    // Compile-only, so the published metadata does not push our Loader and Fabric API versions onto
+    // consumers. Every Fabric installation has a Loader, and fabric.mod.json declares the networking module.
+    modCompileOnly "net.fabricmc:fabric-loader:${project.loader_version}"
+    modCompileOnly fabricApi.module("fabric-networking-api-v1", project.fabric_version)
 
-    // Full Fabric API for dev convenience; runtime users only need fabric-networking-api-v1.
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // The full Fabric API and the Loader for the dev client only; modLocalRuntime is never published.
+    modLocalRuntime "net.fabricmc:fabric-loader:${project.loader_version}"
+    modLocalRuntime "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     api project(":client-common")
     // Nest the plain-Java protocol modules into the mod jar so it works standalone in mods/.
