@@ -1,23 +1,25 @@
-package com.mcpk.protocol.core;
+package org.mcpk.protocol.core;
 
-import com.mcpk.protocol.core.exception.MalformedPacketException;
-import com.mcpk.protocol.core.io.PacketReader;
-import com.mcpk.protocol.core.io.PacketWriter;
-import com.mcpk.protocol.core.model.BoundingBox;
-import com.mcpk.protocol.core.model.DoubleVec3;
-import com.mcpk.protocol.core.model.IntersectionType;
-import com.mcpk.protocol.core.model.LandingBlockMode;
-import com.mcpk.protocol.core.packet.WirePacket;
-import com.mcpk.protocol.core.packet.clientbound.*;
-import com.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
-import com.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
-import com.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
+import org.mcpk.protocol.core.exception.MalformedPacketException;
+import org.mcpk.protocol.core.io.PacketReader;
+import org.mcpk.protocol.core.io.PacketWriter;
+import org.mcpk.protocol.core.model.BoundingBox;
+import org.mcpk.protocol.core.model.DoubleVec3;
+import org.mcpk.protocol.core.model.IntersectionType;
+import org.mcpk.protocol.core.model.LandingBlockMode;
+import org.mcpk.protocol.core.model.Split;
+import org.mcpk.protocol.core.packet.WirePacket;
+import org.mcpk.protocol.core.packet.clientbound.*;
+import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
+import org.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
+import org.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -53,9 +55,10 @@ class ParkourProtocolTest {
     assertEquals(2, idOf(new ServerLoginPacket()));
     assertEquals(3, idOf(new GrantPermissionPacket("p")));
     assertEquals(4, idOf(new RevokePermissionPacket("p")));
-    assertEquals(5, idOf(new ParkourJoinPacket("n", new DoubleVec3(0, 0, 0), BOX, IntersectionType.Intersect, null)));
-    assertEquals(6, idOf(new AddLandingBlockPacket(UUID.randomUUID(), BOX, LandingBlockMode.Land)));
-    assertEquals(7, idOf(new RemoveLandingBlockPacket(UUID.randomUUID())));
+    assertEquals(5, idOf(minimalJoin()));
+    assertEquals(6, idOf(new ParkourLeavePacket()));
+    assertEquals(7, idOf(new AddLandingBlockPacket(UUID.randomUUID(), BOX, LandingBlockMode.Land)));
+    assertEquals(8, idOf(new RemoveLandingBlockPacket(UUID.randomUUID())));
   }
 
   @Test
@@ -99,30 +102,34 @@ class ParkourProtocolTest {
   @ParameterizedTest
   @EnumSource(IntersectionType.class)
   void parkourJoinRoundTrips(IntersectionType intersectionType) {
-    ParkourJoinPacket packet =
-      new ParkourJoinPacket("Example Parkour", new DoubleVec3(0.5, 64, -3.25), BOX, intersectionType, 1234L);
+    Split ladder = new Split(BOX, intersectionType, "Ladder", 600L);
+    Split unnamed = new Split(BOX, intersectionType, null, null);
+    Split finish = new Split(BOX, intersectionType, null, 1234L);
+    ParkourJoinPacket packet = new ParkourJoinPacket(
+      "Example Parkour", "Hard", new DoubleVec3(0.5, 64, -3.25), Arrays.asList(ladder, unnamed), finish);
 
     ParkourJoinPacket decoded = this.roundTrip(packet);
 
     assertEquals("Example Parkour", decoded.getName());
+    assertEquals("Hard", decoded.getDifficulty());
     assertEquals(new DoubleVec3(0.5, 64, -3.25), decoded.getStartPosition());
-    assertEquals(BOX, decoded.getFinish());
-    assertEquals(intersectionType, decoded.getIntersectionType());
-    assertEquals(1234L, decoded.getPersonalBest());
+    assertEquals(Arrays.asList(ladder, unnamed), decoded.getSplits());
+    assertEquals(finish, decoded.getFinish());
   }
 
   @Test
-  void parkourJoinWithoutPersonalBestRoundTrips() {
+  void parkourJoinWithoutOptionalFieldsRoundTrips() {
+    Split finish = new Split(BOX, IntersectionType.Intersect, null, null);
     ParkourJoinPacket packet =
-      new ParkourJoinPacket("Example Parkour", new DoubleVec3(0, 64, 0), BOX, IntersectionType.Intersect, null);
+      new ParkourJoinPacket("Example Parkour", null, new DoubleVec3(0, 64, 0), Collections.emptyList(), finish);
 
     ParkourJoinPacket decoded = this.roundTrip(packet);
 
     assertEquals("Example Parkour", decoded.getName());
+    assertNull(decoded.getDifficulty());
     assertEquals(new DoubleVec3(0, 64, 0), decoded.getStartPosition());
-    assertEquals(BOX, decoded.getFinish());
-    assertEquals(IntersectionType.Intersect, decoded.getIntersectionType());
-    assertNull(decoded.getPersonalBest());
+    assertEquals(Collections.emptyList(), decoded.getSplits());
+    assertEquals(finish, decoded.getFinish());
   }
 
   @ParameterizedTest
@@ -201,8 +208,7 @@ class ParkourProtocolTest {
 
   @Test
   void invalidNullableMarkerIsMalformed() {
-    byte[] packet = this.protocol.serialize(
-      new ParkourJoinPacket("n", new DoubleVec3(0, 0, 0), BOX, IntersectionType.Intersect, null));
+    byte[] packet = this.protocol.serialize(minimalJoin());
     // The last byte is the personal best's presence marker.
     packet[packet.length - 1] = 2;
 
@@ -226,7 +232,7 @@ class ParkourProtocolTest {
   @Test
   void unknownLandingBlockModeIsMalformed() {
     PacketWriter writer = new PacketWriter();
-    writer.writeVarInt(6);
+    writer.writeVarInt(7);
     writer.writeUUID(UUID.randomUUID());
     for (int i = 0; i < 6; i++) {
       writer.writeDouble(0);
@@ -234,6 +240,11 @@ class ParkourProtocolTest {
     writer.writeVarInt(LandingBlockMode.values().length);
 
     assertThrows(MalformedPacketException.class, () -> this.protocol.deserialize(writer.toByteArray()));
+  }
+
+  private static ParkourJoinPacket minimalJoin() {
+    Split finish = new Split(BOX, IntersectionType.Intersect, null, null);
+    return new ParkourJoinPacket("n", null, new DoubleVec3(0, 0, 0), Collections.emptyList(), finish);
   }
 
   private int idOf(WirePacket packet) {

@@ -1,6 +1,6 @@
-package com.mcpk.protocol.core.io;
+package org.mcpk.protocol.core.io;
 
-import com.mcpk.protocol.core.exception.MalformedPacketException;
+import org.mcpk.protocol.core.exception.MalformedPacketException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
