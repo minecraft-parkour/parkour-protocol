@@ -76,3 +76,8 @@ Fabric mods for 26.1+ need no remapping, but testing them like real consumers, a
 the published artifacts, still catches packaging mistakes a `project(...)` dependency would hide.
 
 Publish to your local Maven repository instead and consume it from a separate build.
+
+## End-to-end tests
+
+[e2e/](../e2e/README.md) has test servers (Paper, Minestom) and test mods (Fabric, Forge 1.8.9)
+built this way, to check the libraries in real servers and clients.

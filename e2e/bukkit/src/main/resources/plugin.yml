@@ -1,0 +1,9 @@
+name: ParkourProtocolE2E
+version: '1.0'
+api-version: '1.13'
+main: org.mcpk.protocol.e2e.bukkit.E2EPlugin
+# Uses the standalone ParkourProtocol plugin (the server-bukkit jar) instead of shading it.
+depend: [ParkourProtocol]
+commands:
+  e2e:
+    description: Replays the e2e scenario to you, or to everyone when run from the console.

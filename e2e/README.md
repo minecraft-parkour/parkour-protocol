@@ -1,0 +1,115 @@
+# End-to-end tests
+
+Test servers and test mods for running the library in real Minecraft servers and clients
+(PER-21 Fabric, PER-22 Forge 1.8.9, PER-23 Minestom).
+
+Each directory is its own Gradle build that consumes the library from Maven Local, like a real
+consumer would. [development.md](../docs/development.md) explains why they cannot be subprojects.
+Run them with the root wrapper and `-p`, e.g. `./gradlew -p e2e/minestom run`.
+
+| Build              | What it is                                                                                    |
+|--------------------|-----------------------------------------------------------------------------------------------|
+| `e2e/shared`       | The scenario: a fixed packet sequence every server sends and every mod checks. Shared as source |
+| `e2e/bukkit`       | Paper servers (1.8.8, 1.20.6, 1.21.11) with the standalone `ParkourProtocol` plugin and an e2e plugin |
+| `e2e/minestom`     | A flat Minestom server (1.21.11) that also checks the handshake order                         |
+| `e2e/fabric`       | Two Fabric test mods bundling *different* library versions, and a runner that loads both     |
+| `e2e/forge`        | A Forge 1.8.9 jar with two test mods, run against the shaded `client-forge` jar only          |
+
+## 1. Publish the library
+
+```sh
+e2e/publish-libs.sh
+```
+
+This publishes the current code twice: as `0.1.0-SNAPSHOT` (the version under test) and as
+`0.0.1-e2e`, a stand-in for an older release that the second Fabric mod bundles. Run it again after
+every library change.
+
+## 2. Start a server
+
+| Client           | Server                                   | Command                                         | Address           |
+|------------------|------------------------------------------|-------------------------------------------------|-------------------|
+| Forge 1.8.9      | Paper 1.8.8                              | `./gradlew -p e2e/bukkit runServer_1_8_8`       | `localhost`       |
+| Fabric 1.20.5    | Paper 1.20.6 (same protocol as 1.20.5)   | `./gradlew -p e2e/bukkit runServer_1_20_6`      | `localhost`       |
+| Fabric 1.21.11   | Paper 1.21.11                            | `./gradlew -p e2e/bukkit runServer_1_21_11`     | `localhost`       |
+| Fabric 1.21.11   | Minestom 1.21.11                         | `./gradlew -p e2e/minestom run`                 | `localhost:25566` |
+
+All servers are in offline mode, so dev clients can join. Each Paper version has its own folder under
+`e2e/bukkit/run/`.
+
+When a player's session starts, the server says so in chat and plays the scenario a second later.
+`/e2e` replays it.
+
+## 3. Start a client
+
+Fabric takes the Minecraft version as `-Pmc=1.20.5` (the default) or `-Pmc=1.21.11`.
+
+| Command                                                  | What it runs                                                                                         |
+|----------------------------------------------------------|------------------------------------------------------------------------------------------------------|
+| `./gradlew -p e2e/fabric :mod-a:runClient`               | Dev client with mod-a only. Quickest check of the handshake and packets                             |
+| `./gradlew -p e2e/fabric :runner:runClient`              | Client that loads the *production* jars of mod-a and mod-b from `runner/run/mods/`, so Fabric Loader resolves the bundled library versions like in a real installation |
+| `./gradlew -p e2e/fabric collectMods`                    | Writes both production jars to `e2e/fabric/build/e2e-mods/<mc>/`, for a real Fabric installation (add Fabric API) |
+| `./gradlew -p e2e/forge runClient`                       | Forge 1.8.9 dev client with both test mods and the published `client-forge` jar (without its POM dependencies) |
+| `./gradlew -p e2e/forge collectMods`                     | Writes `client-forge-*.jar` and `e2e-forge.jar` to `e2e/forge/build/e2e-mods/`, for a real Forge 1.8.9-11.15.1.2318 installation |
+
+In the client, `/e2e` prints the session state, the library version and the scenario result.
+
+## What a passing run looks like
+
+In the client chat:
+
+```
+[e2e] Session started (protocol version 1)
+[e2e-a] ok #1/7 Grant
+[e2e-a] ok #2/7 Join
+[e2e-b] received Join 'E2E Parkour'; bundles library 0.0.1-e2e, Fabric Loader loaded 0.1.0-SNAPSHOT
+...
+[e2e-a] ok #7/7 Revoke
+[e2e-a] PASS: all 7 scenario packets arrived with the right content
+[e2e] Sent 7 scenario packets.
+```
+
+mod-a compares every packet field by field with the scenario, and checks that a granted permission is
+already held (and a revoked one gone) when the handler runs, and that handlers run on the client
+thread. Anything else prints `FAIL` with the expected and the actual packet. The same lines are in the
+client log.
+
+On the Minestom server, the monitor logs every packet on the channel. Expected:
+
+```
+Trying to send a packet to Player123 at configuration, before the handshake; the service must drop it
+Trying to send a packet to Player123 at first spawn, before the handshake; the service must drop it
+-> ServerHello to Player123
+<- ClientLogin from Player123
+-> ServerLogin to Player123
+Session started for Player123 (protocol version 1)
+-> GrantPermission to Player123
+...
+```
+
+A `VIOLATION` line means the server sent something other than `ServerHello` before the client's
+`ClientLogin`. If no `-> ServerHello` line shows up at all, the monitor does not see outgoing packets,
+and the check proves nothing.
+
+## Checklists
+
+### PER-21: Fabric
+
+- [ ] `:mod-a:runClient` with `-Pmc=1.20.5` against `runServer_1_20_6`: PASS
+- [ ] `:mod-a:runClient` with `-Pmc=1.21.11` against `runServer_1_21_11`: PASS
+- [ ] `:runner:runClient` (both versions): the log lists only one `parkour-protocol`, version
+      `0.1.0-SNAPSHOT`; mod-a passes and mod-b prints `received Join` with `Fabric Loader loaded 0.1.0-SNAPSHOT`
+- [ ] Optional: the `collectMods` jars in a real launcher instance
+
+### PER-22: Forge 1.8.9
+
+- [ ] `e2e/forge runClient` against `runServer_1_8_8`: PASS, and `[e2e-b] received Join`
+- [ ] The `collectMods` jars in a real Forge 1.8.9 installation: same result. This is the check
+      that the published jar works on its own, outside the dev environment
+- [ ] `/e2e` prints `parkour-protocol 0.1.0-SNAPSHOT from client-forge-0.1.0-SNAPSHOT.jar`
+
+### PER-23: Minestom
+
+- [ ] Fabric `:mod-a:runClient -Pmc=1.21.11` against `e2e/minestom run`: PASS
+- [ ] The server log shows `-> ServerHello`, `<- ClientLogin`, `-> ServerLogin` in that order, and no `VIOLATION`
+- [ ] Optional: ParkourDisplay on 1.21.11 against the same server

@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "e2e-forge-a",
+    "name": "Parkour Protocol E2E (A, checks the scenario)",
+    "version": "1.0.0",
+    "mcversion": "1.8.9",
+    "dependencies": ["parkour-protocol"]
+  },
+  {
+    "modid": "e2e-forge-b",
+    "name": "Parkour Protocol E2E (B, second consumer)",
+    "version": "1.0.0",
+    "mcversion": "1.8.9",
+    "dependencies": ["parkour-protocol"]
+  }
+]
