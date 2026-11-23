@@ -24,7 +24,7 @@ final class HandshakeMonitor {
 
   /// Packet names by id, as registered in `ParkourProtocol`.
   private static final String[] NAMES = {
-    "ServerHello", "ClientLogin", "ServerLogin", "GrantPermission", "RevokePermission",
+    "ServerHello", "ClientLogin", "ServerLoginResult", "GrantPermission", "RevokePermission",
     "ParkourJoin", "ParkourLeave", "AddLandingBlock", "RemoveLandingBlock"
   };
   private static final int SERVER_HELLO = 0;

@@ -37,14 +37,14 @@ public final class E2EScenario {
 
   /// @return the packets in the order the server sends them
   public static List<ClientboundPacket> packets() {
-    Split ladder = new Split(box(5, 64, 5, 6, 65, 6), IntersectionType.IntersectXZSameY, "Ladder", null);
-    Split neo = new Split(box(-3.5, 70.25, 12, -2.5, 71, 13), IntersectionType.IntersectXZAboveY, null, 1234L);
-    Split finish = new Split(box(10, 64, 10, 11, 65, 11), IntersectionType.Intersect, null, 98765L);
+    Split ladder = new Split(box(5, 64, 5, 6, 65, 6), IntersectionType.INTERSECT_XZ_SAME_Y, "Ladder", null);
+    Split neo = new Split(box(-3.5, 70.25, 12, -2.5, 71, 13), IntersectionType.INTERSECT_XZ_ABOVE_Y, null, 1234L);
+    Split finish = new Split(box(10, 64, 10, 11, 65, 11), IntersectionType.INTERSECT, null, 98765L);
 
     return Collections.unmodifiableList(Arrays.<ClientboundPacket>asList(
       new GrantPermissionPacket(CommonPermissions.EXECUTE_MACROS),
       new ParkourJoinPacket("E2E Parkour", "Hard", new DoubleVec3(0.5, 64, -0.5), Arrays.asList(ladder, neo), finish),
-      new AddLandingBlockPacket(LANDING_BLOCK_ID, box(1, 63, 1, 2, 64, 2), LandingBlockMode.Enter),
+      new AddLandingBlockPacket(LANDING_BLOCK_ID, box(1, 63, 1, 2, 64, 2), LandingBlockMode.ENTER),
       new RemoveLandingBlockPacket(LANDING_BLOCK_ID),
       new ParkourLeavePacket(),
       // A second join without difficulty and splits, to cover the empty/null encodings.
