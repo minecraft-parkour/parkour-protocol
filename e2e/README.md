@@ -10,7 +10,7 @@ Run them with the root wrapper and `-p`, e.g. `./gradlew -p e2e/minestom run`.
 | Build              | What it is                                                                                    |
 |--------------------|-----------------------------------------------------------------------------------------------|
 | `e2e/shared`       | The scenario: a fixed packet sequence every server sends and every mod checks. Shared as source |
-| `e2e/bukkit`       | Paper servers (1.8.8, 1.20.6, 1.21.11) with the standalone `ParkourProtocol` plugin and an e2e plugin |
+| `e2e/bukkit`       | Paper servers (1.8.8, 26.1.2, 26.3) with the standalone `ParkourProtocol` plugin and an e2e plugin |
 | `e2e/minestom`     | A flat Minestom server (1.21.11) that also checks the handshake order                         |
 | `e2e/fabric`       | Two Fabric test mods bundling *different* library versions, and a runner that loads both     |
 | `e2e/forge`        | A Forge 1.8.9 jar with two test mods, run against the shaded `client-forge` jar only          |
@@ -30,9 +30,12 @@ every library change.
 | Client           | Server                                   | Command                                         | Address           |
 |------------------|------------------------------------------|-------------------------------------------------|-------------------|
 | Forge 1.8.9      | Paper 1.8.8                              | `./gradlew -p e2e/bukkit runServer_1_8_8`       | `localhost`       |
-| Fabric 1.20.5    | Paper 1.20.6 (same protocol as 1.20.5)   | `./gradlew -p e2e/bukkit runServer_1_20_6`      | `localhost`       |
-| Fabric 1.21.11   | Paper 1.21.11                            | `./gradlew -p e2e/bukkit runServer_1_21_11`     | `localhost`       |
-| Fabric 1.21.11   | Minestom 1.21.11                         | `./gradlew -p e2e/minestom run`                 | `localhost:25566` |
+| Fabric 26.1.2    | Paper 26.1.2                             | `./gradlew -p e2e/bukkit runServer_26_1_2`      | `localhost`       |
+| Fabric 26.3      | Paper 26.3                               | `./gradlew -p e2e/bukkit runServer_26_3`        | `localhost`       |
+| a 1.21.11 client | Minestom 1.21.11                         | `./gradlew -p e2e/minestom run`                 | `localhost:25566` |
+
+`server-minestom` is built against Minestom for 1.21.11, and the Fabric test mods support only 26.1+. To test
+Minestom, join with a 1.21.11 client that speaks the protocol, e.g. ParkourDisplay.
 
 All servers are in offline mode, so dev clients can join. Each Paper version has its own folder under
 `e2e/bukkit/run/`.
@@ -42,7 +45,8 @@ When a player's session starts, the server says so in chat and plays the scenari
 
 ## 3. Start a client
 
-Fabric takes the Minecraft version as `-Pmc=1.20.5` (the default) or `-Pmc=1.21.11`.
+Fabric takes the Minecraft version as `-Pmc=26.1.2` (the default) or `-Pmc=26.3`. 26.1.2 is the oldest 26.x
+version Paper has a build for; `client-fabric` itself supports 26.1 and newer.
 
 | Command                                                  | What it runs                                                                                         |
 |----------------------------------------------------------|------------------------------------------------------------------------------------------------------|
@@ -95,8 +99,8 @@ and the check proves nothing.
 
 ### PER-21: Fabric
 
-- [ ] `:mod-a:runClient` with `-Pmc=1.20.5` against `runServer_1_20_6`: PASS
-- [ ] `:mod-a:runClient` with `-Pmc=1.21.11` against `runServer_1_21_11`: PASS
+- [ ] `:mod-a:runClient` with `-Pmc=26.1.2` against `runServer_26_1_2`: PASS
+- [ ] `:mod-a:runClient` with `-Pmc=26.3` against `runServer_26_3`: PASS
 - [ ] `:runner:runClient` (both versions): the log lists only one `parkour-protocol`, version
       `0.1.0-SNAPSHOT`; mod-a passes and mod-b prints `received Join` with `Fabric Loader loaded 0.1.0-SNAPSHOT`
 - [ ] Optional: the `collectMods` jars in a real launcher instance
@@ -110,6 +114,5 @@ and the check proves nothing.
 
 ### PER-23: Minestom
 
-- [ ] Fabric `:mod-a:runClient -Pmc=1.21.11` against `e2e/minestom run`: PASS
+- [ ] A 1.21.11 client that speaks the protocol against `e2e/minestom run`: PASS
 - [ ] The server log shows `-> ServerHello`, `<- ClientLogin`, `-> ServerLogin` in that order, and no `VIOLATION`
-- [ ] Optional: ParkourDisplay on 1.21.11 against the same server

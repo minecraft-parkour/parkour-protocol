@@ -5,8 +5,8 @@ base {
 }
 
 dependencies {
-    // As documented in docs/fabric.md: a remapped mod dependency, bundled with include.
-    "modImplementation"(library)
+    // As documented in docs/fabric.md: a normal dependency, bundled with include.
+    "implementation"(library)
     "include"(library)
 }
 
