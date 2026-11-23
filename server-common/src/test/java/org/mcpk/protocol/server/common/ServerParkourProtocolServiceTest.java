@@ -4,6 +4,7 @@ import org.mcpk.protocol.core.ParkourProtocol;
 import org.mcpk.protocol.core.ProtocolLogger;
 import org.mcpk.protocol.core.io.PacketReader;
 import org.mcpk.protocol.core.io.PacketWriter;
+import org.mcpk.protocol.core.model.LoginRejectionReason;
 import org.mcpk.protocol.core.packet.ServerboundPacket;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.jspecify.annotations.Nullable;
@@ -69,6 +70,33 @@ class ServerParkourProtocolServiceTest {
   }
 
   @Test
+  void supportedVersionIsAccepted() {
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION), PLAYER);
+
+    PacketReader result = this.service.lastLoginResult();
+    assertTrue(result.readBoolean());
+    assertNull(result.readNullable(result::readString));
+  }
+
+  @Test
+  void olderClientIsRejectedAsClientOutdated() {
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION - 1), PLAYER);
+
+    PacketReader result = this.service.lastLoginResult();
+    assertFalse(result.readBoolean());
+    assertEquals(LoginRejectionReason.CLIENT_OUTDATED.name(), result.readNullable(result::readString));
+  }
+
+  @Test
+  void newerClientIsRejectedAsServerOutdated() {
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION + 1), PLAYER);
+
+    PacketReader result = this.service.lastLoginResult();
+    assertFalse(result.readBoolean());
+    assertEquals(LoginRejectionReason.SERVER_OUTDATED.name(), result.readNullable(result::readString));
+  }
+
+  @Test
   void packetFromAnotherPlayerIsDropped() {
     this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION), PLAYER);
 
@@ -99,6 +127,15 @@ class ServerParkourProtocolServiceTest {
   private static final class TestService extends AbstractServerParkourProtocolService<TestPlayer> {
 
     final List<String> warnings = new ArrayList<>();
+    final List<byte[]> transmitted = new ArrayList<>();
+
+    /// @return a reader positioned after the id of the last transmitted login result
+    PacketReader lastLoginResult() {
+      assertFalse(this.transmitted.isEmpty(), "nothing was transmitted");
+      PacketReader reader = new PacketReader(this.transmitted.get(this.transmitted.size() - 1));
+      assertEquals(2, reader.readVarInt(), "last packet is not a login result");
+      return reader;
+    }
 
     @Override
     protected ProtocolLogger logger() {
@@ -130,6 +167,7 @@ class ServerParkourProtocolServiceTest {
 
     @Override
     protected void transmit(UUID recipient, byte[] data) {
+      this.transmitted.add(data);
     }
   }
 }

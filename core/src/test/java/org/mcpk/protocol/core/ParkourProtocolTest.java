@@ -7,12 +7,13 @@ import org.mcpk.protocol.core.model.BoundingBox;
 import org.mcpk.protocol.core.model.DoubleVec3;
 import org.mcpk.protocol.core.model.IntersectionType;
 import org.mcpk.protocol.core.model.LandingBlockMode;
+import org.mcpk.protocol.core.model.LoginRejectionReason;
 import org.mcpk.protocol.core.model.Split;
 import org.mcpk.protocol.core.packet.WirePacket;
 import org.mcpk.protocol.core.packet.clientbound.*;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
-import org.mcpk.protocol.core.packet.handshake.ServerLoginPacket;
+import org.mcpk.protocol.core.packet.handshake.ServerLoginResultPacket;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -52,12 +53,12 @@ class ParkourProtocolTest {
   void packetsUseTheirDocumentedIds() {
     assertEquals(0, idOf(new ServerHelloPacket()));
     assertEquals(1, idOf(new ClientLoginPacket(ParkourProtocol.VERSION)));
-    assertEquals(2, idOf(new ServerLoginPacket()));
+    assertEquals(2, idOf(ServerLoginResultPacket.accepted()));
     assertEquals(3, idOf(new GrantPermissionPacket("p")));
     assertEquals(4, idOf(new RevokePermissionPacket("p")));
     assertEquals(5, idOf(minimalJoin()));
     assertEquals(6, idOf(new ParkourLeavePacket()));
-    assertEquals(7, idOf(new AddLandingBlockPacket(UUID.randomUUID(), BOX, LandingBlockMode.Land)));
+    assertEquals(7, idOf(new AddLandingBlockPacket(UUID.randomUUID(), BOX, LandingBlockMode.LAND)));
     assertEquals(8, idOf(new RemoveLandingBlockPacket(UUID.randomUUID())));
   }
 
@@ -65,7 +66,20 @@ class ParkourProtocolTest {
   void handshakePacketsHaveTheExpectedBytes() {
     assertArrayEquals(new byte[]{0}, this.protocol.serialize(new ServerHelloPacket()));
     assertArrayEquals(new byte[]{1, 1}, this.protocol.serialize(new ClientLoginPacket(1)));
-    assertArrayEquals(new byte[]{2}, this.protocol.serialize(new ServerLoginPacket()));
+    assertArrayEquals(new byte[]{2, 1, 0}, this.protocol.serialize(ServerLoginResultPacket.accepted()));
+  }
+
+  // The handshake must stay readable across protocol versions, so the rejection is pinned byte for byte.
+  @Test
+  void loginRejectionHasTheExpectedBytes() {
+    PacketWriter expected = new PacketWriter();
+    expected.writeVarInt(2);
+    expected.writeBoolean(false);
+    expected.writeBoolean(true);
+    expected.writeString("CLIENT_OUTDATED");
+
+    assertArrayEquals(expected.toByteArray(),
+      this.protocol.serialize(ServerLoginResultPacket.rejected(LoginRejectionReason.CLIENT_OUTDATED)));
   }
 
   @Test
@@ -74,8 +88,48 @@ class ParkourProtocolTest {
   }
 
   @Test
-  void serverLoginRoundTrips() {
-    assertInstanceOf(ServerLoginPacket.class, this.roundTrip(new ServerLoginPacket()));
+  void acceptedLoginRoundTrips() {
+    ServerLoginResultPacket decoded = this.roundTrip(ServerLoginResultPacket.accepted());
+
+    assertTrue(decoded.isSuccess());
+    assertNull(decoded.getReason());
+  }
+
+  @ParameterizedTest
+  @EnumSource(LoginRejectionReason.class)
+  void rejectedLoginRoundTrips(LoginRejectionReason reason) {
+    ServerLoginResultPacket decoded = this.roundTrip(ServerLoginResultPacket.rejected(reason));
+
+    assertFalse(decoded.isSuccess());
+    assertEquals(reason, decoded.getReason());
+  }
+
+  // A newer server may send a reason this client does not know yet; that must not break the handshake.
+  @Test
+  void unknownRejectionReasonIsReadAsNull() {
+    PacketWriter writer = new PacketWriter();
+    writer.writeVarInt(2);
+    writer.writeBoolean(false);
+    writer.writeBoolean(true);
+    writer.writeString("SOME_FUTURE_REASON");
+
+    ServerLoginResultPacket decoded = (ServerLoginResultPacket) this.protocol.deserialize(writer.toByteArray());
+
+    assertFalse(decoded.isSuccess());
+    assertNull(decoded.getReason());
+  }
+
+  @Test
+  void rejectionWithoutReasonRoundTrips() {
+    PacketWriter writer = new PacketWriter();
+    writer.writeVarInt(2);
+    writer.writeBoolean(false);
+    writer.writeBoolean(false);
+
+    ServerLoginResultPacket decoded = (ServerLoginResultPacket) this.protocol.deserialize(writer.toByteArray());
+
+    assertFalse(decoded.isSuccess());
+    assertNull(decoded.getReason());
   }
 
   @Test
@@ -119,7 +173,7 @@ class ParkourProtocolTest {
 
   @Test
   void parkourJoinWithoutOptionalFieldsRoundTrips() {
-    Split finish = new Split(BOX, IntersectionType.Intersect, null, null);
+    Split finish = new Split(BOX, IntersectionType.INTERSECT, null, null);
     ParkourJoinPacket packet =
       new ParkourJoinPacket("Example Parkour", null, new DoubleVec3(0, 64, 0), Collections.emptyList(), finish);
 
@@ -168,7 +222,7 @@ class ParkourProtocolTest {
 
   @Test
   void truncatedPacketIsMalformed() {
-    byte[] full = this.protocol.serialize(new AddLandingBlockPacket(UUID.randomUUID(), BOX, LandingBlockMode.Land));
+    byte[] full = this.protocol.serialize(new AddLandingBlockPacket(UUID.randomUUID(), BOX, LandingBlockMode.LAND));
 
     for (int length = 1; length < full.length; length++) {
       byte[] truncated = new byte[length];
@@ -243,7 +297,7 @@ class ParkourProtocolTest {
   }
 
   private static ParkourJoinPacket minimalJoin() {
-    Split finish = new Split(BOX, IntersectionType.Intersect, null, null);
+    Split finish = new Split(BOX, IntersectionType.INTERSECT, null, null);
     return new ParkourJoinPacket("n", null, new DoubleVec3(0, 0, 0), Collections.emptyList(), finish);
   }
 
