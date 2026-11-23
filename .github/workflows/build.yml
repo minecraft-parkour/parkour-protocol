@@ -21,15 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Java 8 for the Minecraft 1.8-compatible modules, 21 for the Fabric mod,
-      # 25 for Minestom. Gradle picks the right one per module via toolchains.
+      # Java 8 for the Minecraft 1.8-compatible modules, 25 for the Fabric mod
+      # and Minestom. Gradle picks the right one per module via toolchains.
       - name: Set up JDKs
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: |
             8
-            21
             25
 
       # Also validates the wrapper jar checksum by default.
@@ -41,7 +40,7 @@ jobs:
       - name: Build
         run: >
           ./gradlew build
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64
           --stacktrace
 
       - name: Upload jars

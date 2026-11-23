@@ -50,7 +50,6 @@ jobs:
           distribution: temurin
           java-version: |
             8
-            21
             25
 
       - name: Set up Gradle
@@ -82,7 +81,7 @@ jobs:
         run: >
           ./gradlew build centralBundle
           -Pversion=${{ steps.version.outputs.version }}
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64
           --stacktrace
 
       # Central rejects unsigned files anyway, but this fails with a clearer message.
