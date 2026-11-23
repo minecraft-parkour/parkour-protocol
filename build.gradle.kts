@@ -7,7 +7,7 @@ plugins {
 // zipped into a single bundle and uploaded to the Central Portal as one deployment.
 val stagingDir = layout.buildDirectory.dir("staging-deploy")
 
-val cleanStaging by tasks.registering(Delete::class) {
+val cleanStaging = tasks.register<Delete>("cleanStaging") {
     description = "Deletes the staging directory, so a bundle never carries leftovers of an earlier build."
     delete(stagingDir)
 }

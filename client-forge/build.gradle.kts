@@ -31,7 +31,7 @@ sourceSets.main {
 
 // Forge 1.8.9 has no jar-in-jar, so the plain-Java protocol modules are shaded into the mod jar
 // to make it work standalone in mods/. Package names are kept: consuming mods share these classes.
-val shadowImpl: Configuration by configurations.creating
+val shadowImpl = configurations.create("shadowImpl")
 
 dependencies {
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
