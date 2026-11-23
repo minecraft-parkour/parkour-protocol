@@ -6,6 +6,8 @@ plugins {
 // Fabric API per Minecraft version. 26.1.2 is the oldest 26.1 release Paper has a build for.
 val fabricApiVersions = mapOf(
     "26.1.2" to "0.155.3+26.1.2",
+    // For the Minestom test server, which speaks exactly one version.
+    "26.2" to "0.161.0+26.2",
     "26.3" to "0.166.2+26.3",
 )
 val mc = providers.gradleProperty("mc").get()
