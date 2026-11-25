@@ -33,7 +33,7 @@ class ParkourProtocolTest {
   // The ids are part of the wire format and documented in the README; changing one breaks compatibility.
   @Test
   void packetsUseTheirDocumentedIds() {
-    assertEquals(0, idOf(new ServerHelloPacket()));
+    assertEquals(0, idOf(new ServerHelloPacket(ParkourProtocol.VERSION)));
     assertEquals(1, idOf(new ClientLoginPacket(ParkourProtocol.VERSION)));
     assertEquals(2, idOf(ServerLoginResultPacket.accepted()));
     assertEquals(3, idOf(new GrantPermissionPacket("p")));
@@ -46,7 +46,7 @@ class ParkourProtocolTest {
 
   @Test
   void handshakePacketsHaveTheExpectedBytes() {
-    assertArrayEquals(new byte[]{0}, this.protocol.serialize(new ServerHelloPacket()));
+    assertArrayEquals(new byte[]{0, 1}, this.protocol.serialize(new ServerHelloPacket(1)));
     assertArrayEquals(new byte[]{1, 1}, this.protocol.serialize(new ClientLoginPacket(1)));
     assertArrayEquals(new byte[]{2, 1, 0}, this.protocol.serialize(ServerLoginResultPacket.accepted()));
   }
@@ -66,7 +66,9 @@ class ParkourProtocolTest {
 
   @Test
   void serverHelloRoundTrips() {
-    assertInstanceOf(ServerHelloPacket.class, this.roundTrip(new ServerHelloPacket()));
+    ServerHelloPacket decoded = this.roundTrip(new ServerHelloPacket(300));
+
+    assertEquals(300, decoded.getProtocolVersion());
   }
 
   @Test
@@ -228,7 +230,7 @@ class ParkourProtocolTest {
 
   @Test
   void trailingBytesAfterEmptyPacketAreIgnored() {
-    assertInstanceOf(ServerHelloPacket.class, this.protocol.deserialize(new byte[]{0, 0}));
+    assertInstanceOf(ParkourLeavePacket.class, this.protocol.deserialize(new byte[]{6, 0}));
   }
 
   @Test

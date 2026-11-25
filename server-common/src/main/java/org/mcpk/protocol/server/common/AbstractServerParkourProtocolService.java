@@ -114,7 +114,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   ///
   /// @param uuid the player that registered the channel
   protected void startHandshake(UUID uuid) {
-    this.sendHandshake(uuid, new ServerHelloPacket());
+    this.sendHandshake(uuid, new ServerHelloPacket(ParkourProtocol.VERSION));
   }
 
   /// Completes the handshake: answers the client's login with a [ServerLoginResultPacket], which starts a

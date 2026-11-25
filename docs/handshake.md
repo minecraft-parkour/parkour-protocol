@@ -5,7 +5,7 @@ The handshake is handled by the libraries themselves: these packets are no `Pack
 
 1. The client registers the `parkour:protocol` plugin channel via `minecraft:register`, which is how it announces that it speaks the protocol.
    Server platforms such as Bukkit only deliver plugin messages on registered channels, so the server waits for this registration.
-2. The server greets the client with a `ServerHelloPacket`.
+2. The server greets the client with a `ServerHelloPacket`, including the protocol version the server speaks.
 3. The client answers with a `ClientLoginPacket`, telling the server the protocol version it speaks.
 4. The server answers with a `ServerLoginResultPacket`. If it supports that version, the packet's `success` is `true` and a session starts.
    Otherwise `success` is `false`, the `reason` says which side is outdated (`CLIENT_OUTDATED` or `SERVER_OUTDATED`), and the client is treated like one without the protocol.

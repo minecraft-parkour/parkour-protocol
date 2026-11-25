@@ -45,7 +45,7 @@ Packets 0 to 2 form the [handshake](docs/handshake.md) and are handled by the li
 
 | ID | Name                     | Data                                      | Flow |
 |----|--------------------------|-------------------------------------------|------|
-| 0  | ServerHelloPacket        | –                                         | S2C  |
+| 0  | ServerHelloPacket        | `protocolVersion: Int`                    | S2C  |
 | 1  | ClientLoginPacket        | `protocolVersion: Int`                    | C2S  |
 | 2  | ServerLoginResultPacket  | `success: Boolean, reason: String?`       | S2C  |
 | 3  | GrantPermissionPacket    | `permission: String`                      | S2C  |
