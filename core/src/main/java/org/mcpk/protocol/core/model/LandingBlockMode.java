@@ -11,6 +11,9 @@ public enum LandingBlockMode {
   /// You will want this, for example, when trying to bounce on slime.
   HIT,
 
+  /// When trying to land a Z facing neo or trying to pass a blockage in the direction with less velocity for 1.14+
+  Z_NEO,
+
   /// Will compare the player hitbox at every tick the player is close to the bounding box.
   /// You will want this when trying to catch a climbable block like ladders or vines.
   ENTER,
