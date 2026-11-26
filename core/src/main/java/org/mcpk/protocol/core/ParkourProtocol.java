@@ -59,11 +59,15 @@ public final class ParkourProtocol {
   /// Writes the packet's registered id as a varint, followed by the packet's own data.
   /// @param packet the packet to serialize
   /// @return the encoded byte array
+  /// @throws IllegalArgumentException if the packet's class is not a registered packet type
   /// @throws PacketTooLargeException if the encoded packet is longer than [#MAX_PACKET_SIZE] bytes
   public byte[] serialize(WirePacket packet) {
+    PacketRegistration<?> registration = this.byClass.get(packet.getClass());
+    if (registration == null) {
+      throw new IllegalArgumentException("Unregistered packet type: " + packet.getClass().getName());
+    }
     PacketWriter writer = new PacketWriter();
-    int id = this.byClass.get(packet.getClass()).id;
-    writer.writeVarInt(id);
+    writer.writeVarInt(registration.id);
     packet.write(writer);
     byte[] data = writer.toByteArray();
     if (data.length > MAX_PACKET_SIZE) {

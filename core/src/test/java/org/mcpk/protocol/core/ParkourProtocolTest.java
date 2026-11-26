@@ -289,6 +289,21 @@ class ParkourProtocolTest {
   }
 
   @Test
+  void unregisteredPacketIsRejected() {
+    WirePacket packet = new WirePacket() {
+      @Override
+      public void read(PacketReader reader) {
+      }
+
+      @Override
+      public void write(PacketWriter writer) {
+      }
+    };
+
+    assertThrows(IllegalArgumentException.class, () -> this.protocol.serialize(packet));
+  }
+
+  @Test
   void joinWithTooManySplitsIsRejected() {
     Split split = new Split(BOX, IntersectionType.INTERSECT, "split", 1000L);
     ParkourJoinPacket packet = new ParkourJoinPacket("n", null, new DoubleVec3(0, 0, 0),
