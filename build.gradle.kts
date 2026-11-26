@@ -77,7 +77,15 @@ subprojects {
     }
 
     tasks.withType<Javadoc>().configureEach {
+        // Doc comments use Markdown (///), which javadoc only reads from JDK 23 on. JDK 8's
+        // javadoc skips them silently and produces empty jars, so always run JDK 25's javadoc
+        // and pin --release to the module's own toolchain so it documents against that JDK's API.
+        javadocTool = project.extensions.getByType<JavaToolchainService>().javadocToolFor {
+            languageVersion = JavaLanguageVersion.of(25)
+        }
+        val release = project.extensions.getByType<JavaPluginExtension>().toolchain.languageVersion.get().asInt()
         (options as StandardJavadocDocletOptions).apply {
+            addStringOption("-release", release.toString())
             encoding = "UTF-8"
             // Lombok generates accessors that javadoc cannot see, so references to them
             // would otherwise fail the build on missing-symbol and missing-tag errors.
