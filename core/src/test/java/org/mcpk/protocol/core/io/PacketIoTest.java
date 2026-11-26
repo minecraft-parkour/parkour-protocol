@@ -64,54 +64,41 @@ class PacketIoTest {
   }
 
   @Test
-  void stringAtMaximumLengthIsAccepted() {
-    String value = repeat('x', Short.MAX_VALUE);
+  void stringLongerThanRemainingDataIsRejected() {
     PacketWriter writer = new PacketWriter();
-    writer.writeString(value);
+    writer.writeVarInt(5);
+    writer.writeBoolean(true);
 
-    assertEquals(value, new PacketReader(writer.toByteArray()).readString());
+    assertThrows(MalformedPacketException.class, () -> new PacketReader(writer.toByteArray()).readString());
   }
 
+  // A forged length must be rejected before the reader allocates a buffer for it.
   @Test
-  void stringLongerThanMaximumIsRejected() {
+  void hugeStringLengthIsRejected() {
     PacketWriter writer = new PacketWriter();
-    writer.writeVarInt(Short.MAX_VALUE + 1);
+    writer.writeVarInt(Integer.MAX_VALUE);
 
     assertThrows(MalformedPacketException.class, () -> new PacketReader(writer.toByteArray()).readString());
   }
 
   @Test
-  void writerRefusesStringLongerThanMaximum() {
+  void stringFillingTheRemainingDataIsAccepted() {
     PacketWriter writer = new PacketWriter();
-
-    assertThrows(IllegalArgumentException.class, () -> writer.writeString(repeat('x', PacketReader.MAX_LENGTH + 1)));
-  }
-
-  @Test
-  void writerLimitCountsUtf8BytesNotChars() {
-    // 'ä' is two bytes in UTF-8, so this string is within the char limit but over the byte limit.
-    String value = repeat('ä', PacketReader.MAX_LENGTH / 2 + 1);
-    PacketWriter writer = new PacketWriter();
-
-    assertThrows(IllegalArgumentException.class, () -> writer.writeString(value));
-  }
-
-  @Test
-  void writerRefusesCollectionLargerThanMaximum() {
-    List<Integer> value = Collections.nCopies(PacketReader.MAX_LENGTH + 1, 0);
-    PacketWriter writer = new PacketWriter();
-
-    assertThrows(IllegalArgumentException.class, () -> writer.writeCollection(value, writer::writeVarInt));
-  }
-
-  @Test
-  void collectionAtMaximumSizeRoundTrips() {
-    List<Integer> value = Collections.nCopies(PacketReader.MAX_LENGTH, 1);
-    PacketWriter writer = new PacketWriter();
-    writer.writeCollection(value, writer::writeVarInt);
+    writer.writeString("abc");
 
     PacketReader reader = new PacketReader(writer.toByteArray());
-    assertEquals(value, reader.readList(reader::readVarInt));
+    assertEquals("abc", reader.readString());
+    assertEquals(0, reader.remaining());
+  }
+
+  @Test
+  void collectionWithOneByteElementsFillingTheRemainingDataRoundTrips() {
+    List<Boolean> value = Arrays.asList(true, false, true);
+    PacketWriter writer = new PacketWriter();
+    writer.writeCollection(value, writer::writeBoolean);
+
+    PacketReader reader = new PacketReader(writer.toByteArray());
+    assertEquals(value, reader.readList(reader::readBoolean));
   }
 
   @Test
@@ -120,15 +107,6 @@ class PacketIoTest {
     writer.writeVarInt(-1);
 
     assertThrows(MalformedPacketException.class, () -> new PacketReader(writer.toByteArray()).readString());
-  }
-
-  @Test
-  void truncatedStringUnderflows() {
-    PacketWriter writer = new PacketWriter();
-    writer.writeVarInt(5);
-    writer.writeBoolean(true);
-
-    assertThrows(BufferUnderflowException.class, () -> new PacketReader(writer.toByteArray()).readString());
   }
 
   @Test
@@ -245,7 +223,8 @@ class PacketIoTest {
   @Test
   void collectionLengthOutOfBoundsIsRejected() {
     PacketWriter tooLong = new PacketWriter();
-    tooLong.writeVarInt(Short.MAX_VALUE + 1);
+    tooLong.writeVarInt(2);
+    tooLong.writeBoolean(true);
     PacketWriter negative = new PacketWriter();
     negative.writeVarInt(-1);
 
@@ -253,6 +232,15 @@ class PacketIoTest {
     assertThrows(MalformedPacketException.class, () -> listReader.readList(listReader::readInt));
     PacketReader setReader = new PacketReader(negative.toByteArray());
     assertThrows(MalformedPacketException.class, () -> setReader.readSet(setReader::readInt));
+  }
+
+  @Test
+  void hugeCollectionLengthIsRejected() {
+    PacketWriter writer = new PacketWriter();
+    writer.writeVarInt(Integer.MAX_VALUE);
+
+    PacketReader reader = new PacketReader(writer.toByteArray());
+    assertThrows(MalformedPacketException.class, () -> reader.readList(reader::readBoolean));
   }
 
   @Test

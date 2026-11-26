@@ -6,6 +6,7 @@ import org.mcpk.protocol.core.packet.ServerboundPacket;
 import org.mcpk.protocol.core.ParkourProtocol;
 import org.mcpk.protocol.core.packet.WirePacket;
 import org.mcpk.protocol.core.exception.MalformedPacketException;
+import org.mcpk.protocol.core.exception.PacketTooLargeException;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.mcpk.protocol.core.packet.handshake.ServerHelloPacket;
 import org.mcpk.protocol.core.packet.handshake.ServerLoginResultPacket;
@@ -193,6 +194,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   ///
   /// @param recipient the UUID of the receiving player
   /// @param packet    the packet to send
+  /// @throws PacketTooLargeException if the serialized packet is longer than [ParkourProtocol#MAX_PACKET_SIZE] bytes
   public void sendPacket(UUID recipient, ClientboundPacket packet) {
     if (packet instanceof GrantPermissionPacket) {
       this.grantPermission(recipient, ((GrantPermissionPacket) packet).getPermission());

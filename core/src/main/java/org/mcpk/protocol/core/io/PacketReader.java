@@ -12,10 +12,6 @@ import java.util.function.Supplier;
 @SuppressWarnings("unused")
 public class PacketReader {
 
-  /// The maximum byte length of a string and the maximum number of elements in a collection.
-  /// [PacketWriter] refuses to write anything longer, so both sides agree on what is valid.
-  public static final int MAX_LENGTH = Short.MAX_VALUE;
-
   private final ByteBuffer buffer;
 
   public PacketReader(byte[] data) {
@@ -33,12 +29,9 @@ public class PacketReader {
     throw new MalformedPacketException("VarInt is too big");
   }
 
-  /// @throws MalformedPacketException if the string length is out of bounds
+  /// @throws MalformedPacketException if the string length is negative or longer than the remaining data
   public String readString() {
-    int length = this.readVarInt();
-    if (length < 0 || length > MAX_LENGTH) {
-      throw new MalformedPacketException("String length out of bounds: " + length);
-    }
+    int length = this.readLength("String");
     byte[] data = new byte[length];
     this.buffer.get(data);
     return new String(data, StandardCharsets.UTF_8);
@@ -68,12 +61,9 @@ public class PacketReader {
     return this.buffer.getDouble();
   }
 
-  /// @throws MalformedPacketException if the list length is out of bounds
+  /// @throws MalformedPacketException if the list length is negative or larger than the remaining data
   public <T> List<T> readList(Supplier<T> reader) {
-    int length = this.readVarInt();
-    if (length < 0 || length > MAX_LENGTH) {
-      throw new MalformedPacketException("List length out of bounds: " + length);
-    }
+    int length = this.readLength("List");
     List<T> list = new ArrayList<>(length);
     for (int i = 0; i < length; i++) {
       T value = reader.get();
@@ -82,12 +72,9 @@ public class PacketReader {
     return list;
   }
 
-  /// @throws MalformedPacketException if the set length is out of bounds
+  /// @throws MalformedPacketException if the set length is negative or larger than the remaining data
   public <T> Set<T> readSet(Supplier<T> reader) {
-    int length = this.readVarInt();
-    if (length < 0 || length > MAX_LENGTH) {
-      throw new MalformedPacketException("Set length out of bounds: " + length);
-    }
+    int length = this.readLength("Set");
     Set<T> set = new HashSet<>(this.calculateHashSetCapacity(length));
     for (int i = 0; i < length; i++) {
       set.add(reader.get());
@@ -106,6 +93,18 @@ public class PacketReader {
   /// @return the number of bytes that have not been read yet
   public int remaining() {
     return this.buffer.remaining();
+  }
+
+  /// Reads a length prefix and checks it against the remaining data before anything is allocated for it,
+  /// so a forged length cannot make the reader allocate more than the packet's own size.
+  /// For collections this assumes every element takes at least one byte.
+  private int readLength(String kind) {
+    int length = this.readVarInt();
+    if (length < 0 || length > this.buffer.remaining()) {
+      throw new MalformedPacketException(
+        kind + " length out of bounds: " + length + ", " + this.buffer.remaining() + " bytes remaining");
+    }
+    return length;
   }
 
   // Java 19+ has HashSet.newHashSet() to handle this

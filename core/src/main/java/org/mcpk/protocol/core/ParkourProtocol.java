@@ -1,6 +1,7 @@
 package org.mcpk.protocol.core;
 
 import org.mcpk.protocol.core.exception.MalformedPacketException;
+import org.mcpk.protocol.core.exception.PacketTooLargeException;
 import org.mcpk.protocol.core.io.PacketReader;
 import org.mcpk.protocol.core.io.PacketWriter;
 import org.mcpk.protocol.core.packet.clientbound.*;
@@ -25,6 +26,10 @@ public final class ParkourProtocol {
   /// long as the protocol itself remains compatible. This value should only be
   /// increased when a protocol-level change makes compatibility checks necessary.
   public static final int VERSION = 1;
+  /// The largest serialized packet in bytes, including the packet id.
+  /// Bukkit refuses plugin messages over 32766 bytes (`Messenger.MAX_MESSAGE_SIZE` in 1.8.8), and
+  /// vanilla servers and Minestom refuse serverbound ones over 32767, so every packet must fit both.
+  public static final int MAX_PACKET_SIZE = 32766;
 
   /// Checks whether a peer speaking the given protocol version can communicate with this library.
   /// Currently only the exact same version is supported.
@@ -54,12 +59,17 @@ public final class ParkourProtocol {
   /// Writes the packet's registered id as a varint, followed by the packet's own data.
   /// @param packet the packet to serialize
   /// @return the encoded byte array
+  /// @throws PacketTooLargeException if the encoded packet is longer than [#MAX_PACKET_SIZE] bytes
   public byte[] serialize(WirePacket packet) {
     PacketWriter writer = new PacketWriter();
     int id = this.byClass.get(packet.getClass()).id;
     writer.writeVarInt(id);
     packet.write(writer);
-    return writer.toByteArray();
+    byte[] data = writer.toByteArray();
+    if (data.length > MAX_PACKET_SIZE) {
+      throw new PacketTooLargeException(packet.getClass().getSimpleName(), data.length, MAX_PACKET_SIZE);
+    }
+    return data;
   }
 
   /// Deserializes a packet from the given reader.

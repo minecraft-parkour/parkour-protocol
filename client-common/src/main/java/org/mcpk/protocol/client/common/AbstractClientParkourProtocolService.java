@@ -3,6 +3,7 @@ package org.mcpk.protocol.client.common;
 import org.mcpk.protocol.core.AbstractParkourProtocolService;
 import org.mcpk.protocol.core.packet.ClientboundPacket;
 import org.mcpk.protocol.core.ParkourProtocol;
+import org.mcpk.protocol.core.exception.PacketTooLargeException;
 import org.mcpk.protocol.core.model.LoginRejectionReason;
 import org.mcpk.protocol.core.packet.ServerboundPacket;
 import org.mcpk.protocol.core.packet.WirePacket;
@@ -52,6 +53,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// Serializes the given packet and sends it to the current server.
   ///
   /// @param packet the packet to send
+  /// @throws PacketTooLargeException if the serialized packet is longer than [ParkourProtocol#MAX_PACKET_SIZE] bytes
   public void sendPacket(ServerboundPacket packet) {
     this.dispatch(packet);
   }

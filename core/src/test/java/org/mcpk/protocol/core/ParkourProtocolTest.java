@@ -1,6 +1,7 @@
 package org.mcpk.protocol.core;
 
 import org.mcpk.protocol.core.exception.MalformedPacketException;
+import org.mcpk.protocol.core.exception.PacketTooLargeException;
 import org.mcpk.protocol.core.io.PacketReader;
 import org.mcpk.protocol.core.io.PacketWriter;
 import org.mcpk.protocol.core.model.BoundingBox;
@@ -267,6 +268,38 @@ class ParkourProtocolTest {
     writer.writeVarInt(LandingBlockMode.values().length);
 
     assertThrows(MalformedPacketException.class, () -> this.protocol.deserialize(writer.toByteArray()));
+  }
+
+  @Test
+  void packetAtSizeLimitIsSerialized() {
+    // id (1) + string length varint (3) + string
+    String permission = repeat('x', ParkourProtocol.MAX_PACKET_SIZE - 4);
+    assertEquals(ParkourProtocol.MAX_PACKET_SIZE, this.protocol.serialize(new GrantPermissionPacket(permission)).length);
+  }
+
+  @Test
+  void packetOverSizeLimitIsRejected() {
+    String permission = repeat('x', ParkourProtocol.MAX_PACKET_SIZE - 3);
+    PacketTooLargeException e = assertThrows(PacketTooLargeException.class,
+      () -> this.protocol.serialize(new GrantPermissionPacket(permission)));
+
+    assertEquals(ParkourProtocol.MAX_PACKET_SIZE + 1, e.getSize());
+    assertEquals(ParkourProtocol.MAX_PACKET_SIZE, e.getMaxSize());
+  }
+
+  @Test
+  void joinWithTooManySplitsIsRejected() {
+    Split split = new Split(BOX, IntersectionType.INTERSECT, "split", 1000L);
+    ParkourJoinPacket packet = new ParkourJoinPacket("n", null, new DoubleVec3(0, 0, 0),
+      Collections.nCopies(1000, split), split);
+
+    assertThrows(PacketTooLargeException.class, () -> this.protocol.serialize(packet));
+  }
+
+  private static String repeat(char c, int count) {
+    char[] chars = new char[count];
+    Arrays.fill(chars, c);
+    return new String(chars);
   }
 
   private static ParkourJoinPacket minimalJoin() {

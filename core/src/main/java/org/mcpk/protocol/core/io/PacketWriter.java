@@ -36,13 +36,8 @@ public class PacketWriter {
     this.buffer.put((byte) value);
   }
 
-  /// @throws IllegalArgumentException if the UTF-8 encoded string is longer than [PacketReader#MAX_LENGTH] bytes
   public void writeString(String value) {
     byte[] data = value.getBytes(StandardCharsets.UTF_8);
-    if (data.length > PacketReader.MAX_LENGTH) {
-      throw new IllegalArgumentException(
-        "String is " + data.length + " bytes long, at most " + PacketReader.MAX_LENGTH + " are allowed");
-    }
     this.writeVarInt(data.length);
     this.ensureSize(data.length);
     this.buffer.put(data);
@@ -73,12 +68,7 @@ public class PacketWriter {
     this.buffer.putDouble(value);
   }
 
-  /// @throws IllegalArgumentException if the collection has more than [PacketReader#MAX_LENGTH] elements
   public <T> void writeCollection(Collection<T> collection, Consumer<T> writer) {
-    if (collection.size() > PacketReader.MAX_LENGTH) {
-      throw new IllegalArgumentException(
-        "Collection has " + collection.size() + " elements, at most " + PacketReader.MAX_LENGTH + " are allowed");
-    }
     this.writeVarInt(collection.size());
     for (T element : collection) {
       writer.accept(element);
