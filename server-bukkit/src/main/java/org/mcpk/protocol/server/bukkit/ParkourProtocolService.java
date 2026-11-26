@@ -80,6 +80,11 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
+  protected boolean isOnline(ParkourPlayer player) {
+    return player.getPlayerObject().isOnline();
+  }
+
+  @Override
   protected void callSessionStartEvent(ParkourPlayer player) {
     Bukkit.getPluginManager().callEvent(new ParkourSessionStartEvent(player));
   }

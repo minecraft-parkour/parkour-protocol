@@ -61,6 +61,11 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
+  protected boolean isOnline(ParkourPlayer player) {
+    return player.getPlayerObject().isOnline();
+  }
+
+  @Override
   protected void callSessionStartEvent(ParkourPlayer player) {
     MinecraftServer.getGlobalEventHandler().call(new ParkourSessionStartEvent(player));
   }

@@ -144,6 +144,13 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     }
 
     this.players.put(sender, player);
+    // The player may have quit since createPlayer saw them online. Their quit then ran before the
+    // put and removed nothing, so check again. Platforms mark a player offline before announcing
+    // the quit, so either this check or onPlayerQuit removes the session.
+    if (!this.isOnline(player)) {
+      this.players.remove(sender, player);
+      return;
+    }
     this.sendHandshake(sender, ServerLoginResultPacket.accepted());
     this.callSessionStartEvent(player);
   }
@@ -152,6 +159,10 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   ///
   /// @return the player, or `null` if the sender is no longer online
   protected abstract @Nullable Player createPlayer(ClientLoginPacket packet, UUID sender);
+
+  /// Whether the platform still considers this player online. It must report `false` before the
+  /// platform announces the quit that leads to [#onPlayerQuit].
+  protected abstract boolean isOnline(Player player);
 
   /// Fires the platform's event announcing that a player's protocol session started.
   protected abstract void callSessionStartEvent(Player player);

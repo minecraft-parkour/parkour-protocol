@@ -62,6 +62,20 @@ class ServerParkourProtocolServiceTest {
   }
 
   @Test
+  void quitDuringLoginLeavesNoSession() {
+    // The quit arrives on another thread after createPlayer saw the player online.
+    this.service.onCreatePlayer = () -> {
+      this.service.online = false;
+      this.service.onPlayerQuit(PLAYER);
+    };
+
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION), PLAYER);
+
+    assertNull(this.service.getPlayer(PLAYER));
+    assertTrue(this.service.transmitted.isEmpty());
+  }
+
+  @Test
   void packetAfterRejectedLoginIsDropped() {
     this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION + 1), PLAYER);
 
@@ -164,6 +178,8 @@ class ServerParkourProtocolServiceTest {
 
     final List<String> warnings = new ArrayList<>();
     final List<byte[]> transmitted = new ArrayList<>();
+    boolean online = true;
+    Runnable onCreatePlayer = () -> {};
 
     /// @return a reader positioned after the id of the last transmitted login result
     PacketReader lastLoginResult() {
@@ -194,7 +210,14 @@ class ServerParkourProtocolServiceTest {
 
     @Override
     protected TestPlayer createPlayer(ClientLoginPacket packet, UUID sender) {
-      return new TestPlayer(packet.getProtocolVersion(), sender);
+      TestPlayer player = new TestPlayer(packet.getProtocolVersion(), sender);
+      this.onCreatePlayer.run();
+      return player;
+    }
+
+    @Override
+    protected boolean isOnline(TestPlayer player) {
+      return this.online;
     }
 
     @Override
