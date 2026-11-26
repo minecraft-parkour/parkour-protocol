@@ -1,5 +1,6 @@
 package org.mcpk.protocol.client.common;
 
+import org.mcpk.protocol.core.model.CommonPermissions;
 import org.mcpk.protocol.core.packet.handshake.ServerLoginResultPacket;
 
 import java.util.Collections;
@@ -17,9 +18,10 @@ public final class ClientSession {
   private final Set<String> permissions = ConcurrentHashMap.newKeySet();
 
   ClientSession() {
+    this.permissions.addAll(CommonPermissions.DEFAULTS);
   }
 
-  /// @return an unmodifiable view of the permissions the server granted in this session
+  /// @return an unmodifiable view of the permissions held in this session
   public Set<String> getPermissions() {
     return Collections.unmodifiableSet(this.permissions);
   }

@@ -1,5 +1,6 @@
 package org.mcpk.protocol.server.common;
 
+import org.mcpk.protocol.core.model.CommonPermissions;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,12 @@ public abstract class AbstractParkourPlayer<T> {
   @Getter(AccessLevel.NONE)
   private final Set<String> permissions = ConcurrentHashMap.newKeySet();
 
-  /// @return an unmodifiable view of the permissions granted in this session
+  {
+    // The client starts its session with the same defaults, so both sides agree without a packet.
+    this.permissions.addAll(CommonPermissions.DEFAULTS);
+  }
+
+  /// @return an unmodifiable view of the permissions held in this session
   public Set<String> getPermissions() {
     return Collections.unmodifiableSet(this.permissions);
   }

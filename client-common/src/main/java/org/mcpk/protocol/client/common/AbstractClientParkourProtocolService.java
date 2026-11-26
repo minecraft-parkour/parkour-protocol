@@ -43,8 +43,8 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     return this.session;
   }
 
-  /// @return whether the server granted the permission in the current session;
-  ///         always `false` without a session
+  /// @return whether the permission is held in the current session, either by default or because
+  ///         the server granted it; always `false` without a session
   public boolean hasPermission(String permission) {
     ClientSession current = this.session;
     return current != null && current.hasPermission(permission);

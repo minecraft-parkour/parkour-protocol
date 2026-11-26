@@ -56,6 +56,7 @@ ParkourProtocolService.get().sendPacket(player.getUuid(), packet);
 ## Permissions
 
 Permissions belong to the player's session and are discarded when the player disconnects or logs in again.
+Every session starts with the defaults in `CommonPermissions.DEFAULTS`, such as `parkour:highlight_landing_blocks`.
 Grant and revoke them through the service, which keeps track of what the client holds:
 
 ```java

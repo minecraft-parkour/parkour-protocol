@@ -4,6 +4,7 @@ import org.mcpk.protocol.core.ParkourProtocol;
 import org.mcpk.protocol.core.ProtocolLogger;
 import org.mcpk.protocol.core.io.PacketReader;
 import org.mcpk.protocol.core.io.PacketWriter;
+import org.mcpk.protocol.core.model.CommonPermissions;
 import org.mcpk.protocol.core.model.LoginRejectionReason;
 import org.mcpk.protocol.core.packet.ServerboundPacket;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
@@ -103,6 +104,41 @@ class ServerParkourProtocolServiceTest {
     this.service.handleIncoming(new TestPacket(), UUID.randomUUID());
 
     assertTrue(this.handled.isEmpty());
+  }
+
+  @Test
+  void sessionStartsWithDefaultPermissions() {
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION), PLAYER);
+
+    TestPlayer player = this.service.getPlayer(PLAYER);
+    assertNotNull(player);
+    assertEquals(CommonPermissions.DEFAULTS, player.getPermissions());
+    assertTrue(player.hasPermission(CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+    assertFalse(player.hasPermission(CommonPermissions.EXECUTE_MACROS));
+  }
+
+  @Test
+  void defaultPermissionCanBeRevoked() {
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION), PLAYER);
+    int sent = this.service.transmitted.size();
+
+    assertTrue(this.service.revokePermission(PLAYER, CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+
+    assertFalse(this.service.getPlayer(PLAYER).hasPermission(CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+    assertEquals(sent + 1, this.service.transmitted.size());
+    PacketReader revoke = new PacketReader(this.service.transmitted.get(sent));
+    assertEquals(4, revoke.readVarInt());
+    assertEquals(CommonPermissions.HIGHLIGHT_LANDING_BLOCKS, revoke.readString());
+  }
+
+  @Test
+  void grantingDefaultPermissionSendsNothing() {
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION), PLAYER);
+    int sent = this.service.transmitted.size();
+
+    assertFalse(this.service.grantPermission(PLAYER, CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+
+    assertEquals(sent, this.service.transmitted.size());
   }
 
   /// A serverbound packet for the tests; the protocol does not define any yet.
