@@ -61,6 +61,14 @@ A `Split` is encoded as `box: BoundingBox, intersectionType: IntersectionType, n
 Splits are listed in display order; clients should not assume the player reaches them in that order.
 The finish is a split too: its personal best is the player's personal best on the whole parkour.
 
+### Permissions
+
+A permission is an arbitrary string, granted and revoked by the server for the rest of the session.
+Namespace custom permissions under your mod or server, e.g. `mymod:fly`: the `parkour` namespace is reserved for the
+permissions the protocol provides in `CommonPermissions`, such as `parkour:execute_macros`.
+
+Permissions describe what the server allows. The server cannot enforce them, so they only bind clients that respect them.
+
 ## Contributing
 
 The protocol is meant to grow with the people who use it.

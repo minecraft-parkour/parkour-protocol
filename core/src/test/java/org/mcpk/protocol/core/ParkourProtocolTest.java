@@ -5,6 +5,7 @@ import org.mcpk.protocol.core.exception.PacketTooLargeException;
 import org.mcpk.protocol.core.io.PacketReader;
 import org.mcpk.protocol.core.io.PacketWriter;
 import org.mcpk.protocol.core.model.BoundingBox;
+import org.mcpk.protocol.core.model.CommonPermissions;
 import org.mcpk.protocol.core.model.DoubleVec3;
 import org.mcpk.protocol.core.model.IntersectionType;
 import org.mcpk.protocol.core.model.LandingBlockMode;
@@ -126,16 +127,16 @@ class ParkourProtocolTest {
 
   @Test
   void grantPermissionRoundTrips() {
-    GrantPermissionPacket decoded = this.roundTrip(new GrantPermissionPacket("EXECUTE_MACROS"));
+    GrantPermissionPacket decoded = this.roundTrip(new GrantPermissionPacket(CommonPermissions.EXECUTE_MACROS));
 
-    assertEquals("EXECUTE_MACROS", decoded.getPermission());
+    assertEquals(CommonPermissions.EXECUTE_MACROS, decoded.getPermission());
   }
 
   @Test
   void revokePermissionRoundTrips() {
-    RevokePermissionPacket decoded = this.roundTrip(new RevokePermissionPacket("EXECUTE_MACROS"));
+    RevokePermissionPacket decoded = this.roundTrip(new RevokePermissionPacket(CommonPermissions.EXECUTE_MACROS));
 
-    assertEquals("EXECUTE_MACROS", decoded.getPermission());
+    assertEquals(CommonPermissions.EXECUTE_MACROS, decoded.getPermission());
   }
 
   @ParameterizedTest
@@ -220,13 +221,13 @@ class ParkourProtocolTest {
   // Tolerated so that a later protocol version can append fields to an existing packet.
   @Test
   void trailingBytesAreIgnored() {
-    byte[] packet = this.protocol.serialize(new GrantPermissionPacket("EXECUTE_MACROS"));
+    byte[] packet = this.protocol.serialize(new GrantPermissionPacket(CommonPermissions.EXECUTE_MACROS));
     byte[] withTrailing = new byte[packet.length + 3];
     System.arraycopy(packet, 0, withTrailing, 0, packet.length);
 
     GrantPermissionPacket decoded = (GrantPermissionPacket) this.protocol.deserialize(withTrailing);
 
-    assertEquals("EXECUTE_MACROS", decoded.getPermission());
+    assertEquals(CommonPermissions.EXECUTE_MACROS, decoded.getPermission());
   }
 
   @Test
