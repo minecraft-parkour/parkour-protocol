@@ -86,6 +86,16 @@ public class PacketReader {
     return this.readBoolean() ? reader.get() : null;
   }
 
+  /// @throws MalformedPacketException if no constant of the enum has the read id
+  public <E extends Enum<E> & WireEnum> E readEnum(Class<E> type) {
+    int id = this.readVarInt();
+    E value = WireEnum.byId(type, id);
+    if (value == null) {
+      throw new MalformedPacketException("Unknown " + type.getSimpleName() + " id: " + id);
+    }
+    return value;
+  }
+
   public UUID readUUID() {
     return new UUID(this.readLong(), this.readLong());
   }

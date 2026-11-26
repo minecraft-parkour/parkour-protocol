@@ -1,5 +1,6 @@
 package org.mcpk.protocol.core.packet.handshake;
 
+import lombok.AllArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.mcpk.protocol.core.model.LoginRejectionReason;
 import org.mcpk.protocol.core.packet.WirePacket;
@@ -22,6 +23,7 @@ import lombok.NoArgsConstructor;
 /// Because the server decides when a session begins, a client moved between backend
 /// servers behind a proxy is reset as soon as the new backend completes the handshake.
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
 public final class ServerLoginResultPacket implements WirePacket {
 
@@ -31,11 +33,6 @@ public final class ServerLoginResultPacket implements WirePacket {
   /// Why the login was rejected. Always `null` on success. May also be `null` on a rejection,
   /// if the server gave no reason or sent one this client does not know.
   private @Nullable LoginRejectionReason reason;
-
-  private ServerLoginResultPacket(boolean success, @Nullable LoginRejectionReason reason) {
-    this.success = success;
-    this.reason = reason;
-  }
 
   /// Creates a packet accepting the login, which starts a session.
   public static ServerLoginResultPacket accepted() {

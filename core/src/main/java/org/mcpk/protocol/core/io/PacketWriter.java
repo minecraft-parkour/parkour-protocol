@@ -82,6 +82,10 @@ public class PacketWriter {
     }
   }
 
+  public void writeEnum(WireEnum value) {
+    this.writeVarInt(value.getId());
+  }
+
   public void writeUUID(UUID value) {
     this.ensureSize(16);
     this.buffer.putLong(value.getMostSignificantBits());

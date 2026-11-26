@@ -1,6 +1,5 @@
 package org.mcpk.protocol.core.packet.clientbound;
 
-import org.mcpk.protocol.core.exception.MalformedPacketException;
 import org.mcpk.protocol.core.io.PacketReader;
 import org.mcpk.protocol.core.io.PacketWriter;
 import org.mcpk.protocol.core.model.BoundingBox;
@@ -57,7 +56,7 @@ public final class ParkourJoinPacket implements ClientboundPacket {
   private static Split readSplit(PacketReader reader) {
     return new Split(
       readBox(reader),
-      readIntersectionType(reader),
+      reader.readEnum(IntersectionType.class),
       reader.readNullable(reader::readString),
       reader.readNullable(reader::readLong)
     );
@@ -65,18 +64,9 @@ public final class ParkourJoinPacket implements ClientboundPacket {
 
   private static void writeSplit(PacketWriter writer, Split split) {
     writeBox(writer, split.getBox());
-    writer.writeVarInt(split.getIntersectionType().ordinal());
+    writer.writeEnum(split.getIntersectionType());
     writer.writeNullable(split.getName(), writer::writeString);
     writer.writeNullable(split.getPersonalBest(), writer::writeLong);
-  }
-
-  private static IntersectionType readIntersectionType(PacketReader reader) {
-    int intersectionType = reader.readVarInt();
-    IntersectionType[] types = IntersectionType.values();
-    if (intersectionType < 0 || intersectionType >= types.length) {
-      throw new MalformedPacketException("Unknown intersection type: " + intersectionType);
-    }
-    return types[intersectionType];
   }
 
   private static BoundingBox readBox(PacketReader reader) {

@@ -251,7 +251,7 @@ class ParkourProtocolTest {
     for (int i = 0; i < 9; i++) {
       writer.writeDouble(0);
     }
-    writer.writeVarInt(IntersectionType.values().length);
+    writer.writeVarInt(99);
     writer.writeBoolean(false);
 
     assertThrows(MalformedPacketException.class, () -> this.protocol.deserialize(writer.toByteArray()));
@@ -265,7 +265,7 @@ class ParkourProtocolTest {
     for (int i = 0; i < 6; i++) {
       writer.writeDouble(0);
     }
-    writer.writeVarInt(LandingBlockMode.values().length);
+    writer.writeVarInt(99);
 
     assertThrows(MalformedPacketException.class, () -> this.protocol.deserialize(writer.toByteArray()));
   }

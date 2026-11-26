@@ -1,6 +1,5 @@
 package org.mcpk.protocol.core.packet.clientbound;
 
-import org.mcpk.protocol.core.exception.MalformedPacketException;
 import org.mcpk.protocol.core.io.PacketReader;
 import org.mcpk.protocol.core.io.PacketWriter;
 import org.mcpk.protocol.core.model.BoundingBox;
@@ -38,7 +37,7 @@ public final class AddLandingBlockPacket implements ClientboundPacket {
     writer.writeDouble(this.boundingBox.getMax().getY());
     writer.writeDouble(this.boundingBox.getMax().getZ());
 
-    writer.writeVarInt(this.mode.ordinal());
+    writer.writeEnum(this.mode);
   }
 
   /// {@inheritDoc}
@@ -51,11 +50,6 @@ public final class AddLandingBlockPacket implements ClientboundPacket {
       new DoubleVec3(reader.readDouble(), reader.readDouble(), reader.readDouble())
     );
 
-    int mode = reader.readVarInt();
-    LandingBlockMode[] modes = LandingBlockMode.values();
-    if (mode < 0 || mode >= modes.length) {
-      throw new MalformedPacketException("Unknown landing block mode: " + mode);
-    }
-    this.mode = modes[mode];
+    this.mode = reader.readEnum(LandingBlockMode.class);
   }
 }
