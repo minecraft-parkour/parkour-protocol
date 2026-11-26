@@ -10,6 +10,7 @@ import org.mcpk.protocol.core.packet.ClientboundPacket;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
@@ -21,16 +22,20 @@ import java.util.List;
 @Getter
 public final class ParkourJoinPacket implements ClientboundPacket {
 
+  @NonNull
   private String name;
   /// The parkour's difficulty in the server's own scale, e.g. `Hard` or `7/10`,
   /// or `null` if the server does not rate it.
   private @Nullable String difficulty;
+  @NonNull
   private DoubleVec3 startPosition;
   /// The splits between the start and the [#finish], in the order the client should display them.
   /// The player usually reaches them in this order, but clients should not rely on it.
   /// Empty if the parkour has none.
+  @NonNull
   private List<Split> splits;
   /// The split that finishes the parkour. Its personal best is the player's personal best on the whole parkour.
+  @NonNull
   private Split finish;
 
   @Override

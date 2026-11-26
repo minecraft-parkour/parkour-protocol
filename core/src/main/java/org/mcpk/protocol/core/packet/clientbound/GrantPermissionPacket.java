@@ -7,6 +7,7 @@ import org.mcpk.protocol.core.packet.ClientboundPacket;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.NoArgsConstructor;
 
 /// Grants a permission for the rest of the current session.
@@ -20,6 +21,7 @@ import lombok.NoArgsConstructor;
 @Getter
 public final class GrantPermissionPacket implements ClientboundPacket {
 
+  @NonNull
   private String permission;
 
   /// {@inheritDoc}

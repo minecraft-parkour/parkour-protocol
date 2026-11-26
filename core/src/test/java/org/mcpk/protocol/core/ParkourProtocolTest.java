@@ -312,6 +312,33 @@ class ParkourProtocolTest {
     assertThrows(PacketTooLargeException.class, () -> this.protocol.serialize(packet));
   }
 
+  // Required fields are checked on construction, so a missing value fails where it was passed in,
+  // not later in serialize.
+  @Test
+  @SuppressWarnings("DataFlowIssue")
+  void requiredFieldsRejectNull() {
+    DoubleVec3 origin = new DoubleVec3(0, 0, 0);
+    Split finish = new Split(BOX, IntersectionType.INTERSECT, null, null);
+
+    assertThrows(NullPointerException.class, () -> new GrantPermissionPacket(null));
+    assertThrows(NullPointerException.class, () -> new RevokePermissionPacket(null));
+    assertThrows(NullPointerException.class, () -> new RemoveLandingBlockPacket(null));
+    assertThrows(NullPointerException.class, () -> new AddLandingBlockPacket(null, BOX, LandingBlockMode.LAND));
+    assertThrows(NullPointerException.class, () -> new AddLandingBlockPacket(UUID.randomUUID(), null, LandingBlockMode.LAND));
+    assertThrows(NullPointerException.class, () -> new AddLandingBlockPacket(UUID.randomUUID(), BOX, null));
+    assertThrows(NullPointerException.class,
+      () -> new ParkourJoinPacket(null, null, origin, Collections.emptyList(), finish));
+    assertThrows(NullPointerException.class,
+      () -> new ParkourJoinPacket("n", null, null, Collections.emptyList(), finish));
+    assertThrows(NullPointerException.class, () -> new ParkourJoinPacket("n", null, origin, null, finish));
+    assertThrows(NullPointerException.class,
+      () -> new ParkourJoinPacket("n", null, origin, Collections.emptyList(), null));
+    assertThrows(NullPointerException.class, () -> new BoundingBox(null, origin));
+    assertThrows(NullPointerException.class, () -> new BoundingBox(origin, null));
+    assertThrows(NullPointerException.class, () -> new Split(null, IntersectionType.INTERSECT, null, null));
+    assertThrows(NullPointerException.class, () -> new Split(BOX, null, null, null));
+  }
+
   private static String repeat(char c, int count) {
     char[] chars = new char[count];
     Arrays.fill(chars, c);

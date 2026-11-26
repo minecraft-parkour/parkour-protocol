@@ -9,6 +9,7 @@ import org.mcpk.protocol.core.packet.ClientboundPacket;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.NoArgsConstructor;
 
 import java.util.UUID;
@@ -20,8 +21,11 @@ public final class AddLandingBlockPacket implements ClientboundPacket {
 
   /// The unique identifier of the landing block.
   /// Should be persisted by the client, so the server can remove it later on.
+  @NonNull
   private UUID id;
+  @NonNull
   private BoundingBox boundingBox;
+  @NonNull
   private LandingBlockMode mode;
 
   /// {@inheritDoc}

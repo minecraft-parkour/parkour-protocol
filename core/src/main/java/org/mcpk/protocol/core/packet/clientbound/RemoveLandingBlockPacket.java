@@ -6,6 +6,7 @@ import org.mcpk.protocol.core.packet.ClientboundPacket;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.NoArgsConstructor;
 
 import java.util.UUID;
@@ -15,6 +16,7 @@ import java.util.UUID;
 @Getter
 public final class RemoveLandingBlockPacket implements ClientboundPacket {
 
+  @NonNull
   private UUID id;
 
   /// {@inheritDoc}

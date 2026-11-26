@@ -6,6 +6,7 @@ import org.mcpk.protocol.core.packet.ClientboundPacket;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.NoArgsConstructor;
 
 /// Revokes a permission for the rest of the current session.
@@ -14,6 +15,7 @@ import lombok.NoArgsConstructor;
 @Getter
 public final class RevokePermissionPacket implements ClientboundPacket {
 
+  @NonNull
   private String permission;
 
   /// {@inheritDoc}
