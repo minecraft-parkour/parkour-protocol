@@ -2,7 +2,6 @@ package org.mcpk.protocol.server.minestom;
 
 import org.mcpk.protocol.core.ParkourProtocol;
 import org.mcpk.protocol.core.packet.WirePacket;
-import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
 import org.mcpk.protocol.core.ProtocolLogger;
 import org.mcpk.protocol.server.minestom.event.ParkourSessionStartEvent;
@@ -55,9 +54,9 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected @Nullable ParkourPlayer createPlayer(ClientLoginPacket packet, UUID sender) {
-    Player minestomPlayer = MinecraftServer.getConnectionManager().getOnlinePlayerByUuid(sender);
-    return minestomPlayer == null ? null : new ParkourPlayer(minestomPlayer, packet);
+  protected @Nullable ParkourPlayer createPlayer(UUID uuid, int protocolVersion) {
+    Player minestomPlayer = MinecraftServer.getConnectionManager().getOnlinePlayerByUuid(uuid);
+    return minestomPlayer == null ? null : new ParkourPlayer(minestomPlayer, protocolVersion);
   }
 
   @Override

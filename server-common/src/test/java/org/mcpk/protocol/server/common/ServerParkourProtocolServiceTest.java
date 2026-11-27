@@ -209,8 +209,8 @@ class ServerParkourProtocolServiceTest {
     }
 
     @Override
-    protected TestPlayer createPlayer(ClientLoginPacket packet, UUID sender) {
-      TestPlayer player = new TestPlayer(packet.getProtocolVersion(), sender);
+    protected TestPlayer createPlayer(UUID uuid, int protocolVersion) {
+      TestPlayer player = new TestPlayer(protocolVersion, uuid);
       this.onCreatePlayer.run();
       return player;
     }

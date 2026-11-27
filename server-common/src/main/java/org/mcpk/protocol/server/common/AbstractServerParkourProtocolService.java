@@ -105,8 +105,9 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     return this.players.get(uuid);
   }
 
+  /// @return an unmodifiable live view of the players that currently have a session
   public Collection<Player> getPlayers() {
-    return this.players.values();
+    return Collections.unmodifiableCollection(this.players.values());
   }
 
   /// Starts the handshake by sending a [ServerHelloPacket]. Platforms call this once a player in
@@ -138,7 +139,7 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
       return;
     }
 
-    Player player = this.createPlayer(packet, sender);
+    Player player = this.createPlayer(sender, packet.getProtocolVersion());
     if (player == null) {
       return;
     }
@@ -157,8 +158,10 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
 
   /// Creates the protocol player for an accepted login.
   ///
-  /// @return the player, or `null` if the sender is no longer online
-  protected abstract @Nullable Player createPlayer(ClientLoginPacket packet, UUID sender);
+  /// @param uuid            the player that logged in
+  /// @param protocolVersion the protocol version the client announced
+  /// @return the player, or `null` if the player is no longer online
+  protected abstract @Nullable Player createPlayer(UUID uuid, int protocolVersion);
 
   /// Whether the platform still considers this player online. It must report `false` before the
   /// platform announces the quit that leads to [#onPlayerQuit].
@@ -168,7 +171,8 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
   protected abstract void callSessionStartEvent(Player player);
 
   /// Ends the protocol session of the given player, discarding all of its state.
-  public void onPlayerQuit(UUID uuid) {
+  /// Platforms call this when the player quits.
+  protected void onPlayerQuit(UUID uuid) {
     this.players.remove(uuid);
   }
 

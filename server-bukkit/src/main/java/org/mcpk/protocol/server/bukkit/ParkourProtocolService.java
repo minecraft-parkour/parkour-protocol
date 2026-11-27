@@ -1,10 +1,8 @@
 package org.mcpk.protocol.server.bukkit;
 
-import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.mcpk.protocol.core.ParkourProtocol;
 import org.mcpk.protocol.core.packet.WirePacket;
 import org.mcpk.protocol.server.bukkit.event.ParkourSessionStartEvent;
-import org.mcpk.protocol.server.bukkit.listener.ConnectionListener;
 import org.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
 import org.mcpk.protocol.core.ProtocolLogger;
 import lombok.AccessLevel;
@@ -15,6 +13,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.Event;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRegisterChannelEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.Messenger;
@@ -45,8 +44,6 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
     this.plugin = plugin;
     this.logger = new BukkitProtocolLogger(plugin.getLogger());
 
-    plugin.getServer().getPluginManager().registerEvents(new ConnectionListener(this), plugin);
-
     Messenger messenger = plugin.getServer().getMessenger();
     messenger.registerIncomingPluginChannel(plugin, ParkourProtocol.MESSENGER_CHANNEL, this::handlePluginMessage);
     messenger.registerOutgoingPluginChannel(plugin, ParkourProtocol.MESSENGER_CHANNEL);
@@ -65,6 +62,9 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
       }
     });
 
+    // MONITOR runs last, so other plugins' quit listeners still see the session.
+    this.listen(PlayerQuitEvent.class, event -> this.onPlayerQuit(event.getPlayer().getUniqueId()));
+
     this.initialized = true;
   }
 
@@ -74,9 +74,9 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
   }
 
   @Override
-  protected @Nullable ParkourPlayer createPlayer(ClientLoginPacket packet, UUID sender) {
-    Player bukkitPlayer = Bukkit.getPlayer(sender);
-    return bukkitPlayer == null ? null : new ParkourPlayer(bukkitPlayer, packet);
+  protected @Nullable ParkourPlayer createPlayer(UUID uuid, int protocolVersion) {
+    Player bukkitPlayer = Bukkit.getPlayer(uuid);
+    return bukkitPlayer == null ? null : new ParkourPlayer(bukkitPlayer, protocolVersion);
   }
 
   @Override

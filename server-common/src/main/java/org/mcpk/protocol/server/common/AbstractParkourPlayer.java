@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /// An instance lives exactly as long as one session: it is created when the handshake
 /// completes and discarded when the player quits or logs in again.
 @Getter
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class AbstractParkourPlayer<T> {
 
   private final T playerObject;
