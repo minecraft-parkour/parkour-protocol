@@ -23,8 +23,27 @@ tasks.processResources {
     }
 }
 
+// The main jar is the thin library. plugin.yml would make Bukkit load a shaded copy as a second plugin.
+tasks.jar {
+    exclude("plugin.yml")
+}
+
+// The standalone plugin bundles core and server-common and is published under the "plugin" classifier.
 tasks.shadowJar {
-    archiveClassifier.set("")
+    archiveClassifier = "plugin"
+}
+
+// Shadow would add its jar to the java component as a second runtime variant. Keep it out of the
+// Gradle module metadata so Gradle consumers only see the thin jar and its dependencies.
+shadow {
+    addShadowVariantIntoJavaComponent = false
+}
+
+// maven-publish is applied by the root build, so there is no generated publishing {} accessor here.
+extensions.configure<PublishingExtension> {
+    publications.named<MavenPublication>("mavenJava") {
+        artifact(tasks.shadowJar)
+    }
 }
 
 tasks.build {

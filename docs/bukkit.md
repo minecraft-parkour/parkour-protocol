@@ -39,7 +39,8 @@ public class MyPlugin extends JavaPlugin {
 
 ### As a standalone plugin
 
-The `server-bukkit` jar is itself a standalone plugin named `ParkourProtocol`. Install it in the server's `plugins/` folder,
+The `server-bukkit` artifact also comes as a standalone plugin named `ParkourProtocol`: the jar with the `plugin` classifier
+(`server-bukkit-0.1.0-plugin.jar`), which bundles everything it needs. Install it in the server's `plugins/` folder,
 list it under `depend` in your `plugin.yml`, and use `compileOnly` instead of `implementation`.
 The plugin then initializes the service itself, so you skip the `init` call.
 
