@@ -7,6 +7,9 @@ import org.mcpk.protocol.core.io.PacketWriter;
 import org.mcpk.protocol.core.model.CommonPermissions;
 import org.mcpk.protocol.core.model.LoginRejectionReason;
 import org.mcpk.protocol.core.packet.ServerboundPacket;
+import org.mcpk.protocol.core.packet.clientbound.GrantPermissionPacket;
+import org.mcpk.protocol.core.packet.clientbound.ParkourLeavePacket;
+import org.mcpk.protocol.core.packet.clientbound.RevokePermissionPacket;
 import org.mcpk.protocol.core.packet.handshake.ClientLoginPacket;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -153,6 +156,159 @@ class ServerParkourProtocolServiceTest {
     assertFalse(this.service.grantPermission(PLAYER, CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
 
     assertEquals(sent, this.service.transmitted.size());
+  }
+
+  @Test
+  void grantedPermissionIsHeldAndSent() {
+    this.login();
+    int sent = this.service.transmitted.size();
+
+    assertTrue(this.service.grantPermission(PLAYER, CommonPermissions.EXECUTE_MACROS));
+
+    assertTrue(this.service.getPlayer(PLAYER).hasPermission(CommonPermissions.EXECUTE_MACROS));
+    assertEquals(sent + 1, this.service.transmitted.size());
+    PacketReader grant = new PacketReader(this.service.transmitted.get(sent));
+    assertEquals(3, grant.readVarInt());
+    assertEquals(CommonPermissions.EXECUTE_MACROS, grant.readString());
+  }
+
+  @Test
+  void grantingHeldPermissionAgainSendsNothing() {
+    this.login();
+    this.service.grantPermission(PLAYER, CommonPermissions.EXECUTE_MACROS);
+    int sent = this.service.transmitted.size();
+
+    assertFalse(this.service.grantPermission(PLAYER, CommonPermissions.EXECUTE_MACROS));
+
+    assertEquals(sent, this.service.transmitted.size());
+  }
+
+  @Test
+  void grantedPermissionCanBeRevoked() {
+    this.login();
+    this.service.grantPermission(PLAYER, CommonPermissions.EXECUTE_MACROS);
+    int sent = this.service.transmitted.size();
+
+    assertTrue(this.service.revokePermission(PLAYER, CommonPermissions.EXECUTE_MACROS));
+
+    assertFalse(this.service.getPlayer(PLAYER).hasPermission(CommonPermissions.EXECUTE_MACROS));
+    assertEquals(sent + 1, this.service.transmitted.size());
+    PacketReader revoke = new PacketReader(this.service.transmitted.get(sent));
+    assertEquals(4, revoke.readVarInt());
+    assertEquals(CommonPermissions.EXECUTE_MACROS, revoke.readString());
+  }
+
+  @Test
+  void revokingUnheldPermissionSendsNothing() {
+    this.login();
+    int sent = this.service.transmitted.size();
+
+    assertFalse(this.service.revokePermission(PLAYER, CommonPermissions.EXECUTE_MACROS));
+
+    assertEquals(sent, this.service.transmitted.size());
+  }
+
+  @Test
+  void grantAndRevokeWithoutSessionDoNothing() {
+    assertFalse(this.service.grantPermission(PLAYER, CommonPermissions.EXECUTE_MACROS));
+    assertFalse(this.service.revokePermission(PLAYER, CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+
+    assertTrue(this.service.transmitted.isEmpty());
+  }
+
+  @Test
+  void sendingGrantPacketTracksPermission() {
+    this.login();
+    int sent = this.service.transmitted.size();
+
+    this.service.sendPacket(PLAYER, new GrantPermissionPacket(CommonPermissions.EXECUTE_MACROS));
+    this.service.sendPacket(PLAYER, new GrantPermissionPacket(CommonPermissions.EXECUTE_MACROS));
+
+    assertTrue(this.service.getPlayer(PLAYER).hasPermission(CommonPermissions.EXECUTE_MACROS));
+    assertEquals(sent + 1, this.service.transmitted.size());
+  }
+
+  @Test
+  void sendingRevokePacketTracksPermission() {
+    this.login();
+    int sent = this.service.transmitted.size();
+
+    this.service.sendPacket(PLAYER, new RevokePermissionPacket(CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+    this.service.sendPacket(PLAYER, new RevokePermissionPacket(CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+
+    assertFalse(this.service.getPlayer(PLAYER).hasPermission(CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+    assertEquals(sent + 1, this.service.transmitted.size());
+  }
+
+  @Test
+  void reLoginResetsPermissionsToDefaults() {
+    this.login();
+    TestPlayer previous = this.service.getPlayer(PLAYER);
+    this.service.grantPermission(PLAYER, CommonPermissions.EXECUTE_MACROS);
+    this.service.revokePermission(PLAYER, CommonPermissions.HIGHLIGHT_LANDING_BLOCKS);
+
+    this.login();
+
+    TestPlayer player = this.service.getPlayer(PLAYER);
+    assertNotNull(player);
+    assertNotSame(previous, player);
+    assertEquals(CommonPermissions.DEFAULTS, player.getPermissions());
+  }
+
+  @Test
+  void rejectedReLoginEndsSessionAndItsPermissions() {
+    this.login();
+    this.service.grantPermission(PLAYER, CommonPermissions.EXECUTE_MACROS);
+
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION + 1), PLAYER);
+
+    assertNull(this.service.getPlayer(PLAYER));
+    assertFalse(this.service.grantPermission(PLAYER, CommonPermissions.EXECUTE_MACROS));
+  }
+
+  @Test
+  void sendPacketReachesPlayerWithSession() {
+    this.login();
+    int sent = this.service.transmitted.size();
+
+    this.service.sendPacket(PLAYER, new ParkourLeavePacket());
+
+    assertEquals(sent + 1, this.service.transmitted.size());
+    assertEquals(6, new PacketReader(this.service.transmitted.get(sent)).readVarInt());
+  }
+
+  @Test
+  void sendPacketSkipsPlayerWithoutSession() {
+    this.service.sendPacket(PLAYER, new ParkourLeavePacket());
+    this.service.sendPacket(PLAYER, new GrantPermissionPacket(CommonPermissions.EXECUTE_MACROS));
+    this.service.sendPacket(PLAYER, new RevokePermissionPacket(CommonPermissions.HIGHLIGHT_LANDING_BLOCKS));
+
+    assertTrue(this.service.transmitted.isEmpty());
+  }
+
+  @Test
+  void sendPacketSkipsPlayerAfterQuit() {
+    this.login();
+    this.service.onPlayerQuit(PLAYER);
+    int sent = this.service.transmitted.size();
+
+    this.service.sendPacket(PLAYER, new ParkourLeavePacket());
+
+    assertEquals(sent, this.service.transmitted.size());
+  }
+
+  @Test
+  void sendPacketSkipsPlayerWithRejectedLogin() {
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION - 1), PLAYER);
+    int sent = this.service.transmitted.size();
+
+    this.service.sendPacket(PLAYER, new ParkourLeavePacket());
+
+    assertEquals(sent, this.service.transmitted.size());
+  }
+
+  private void login() {
+    this.service.handleIncoming(new ClientLoginPacket(ParkourProtocol.VERSION), PLAYER);
   }
 
   /// A serverbound packet for the tests; the protocol does not define any yet.
