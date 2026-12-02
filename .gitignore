@@ -19,7 +19,5 @@ out/
 .DS_Store
 Thumbs.db
 
-/demo-server/run/
-/demo-client/run/
 client-fabric/run
 client-forge/run
