@@ -1,6 +1,6 @@
 # Parkour Protocol
 
-The standardized protocol for minecraft parkour servers and client mods.
+The standardized protocol for Minecraft parkour servers and client mods.
 
 ## Philosophy
 
@@ -13,16 +13,11 @@ A server that speaks it can advertise the active parkour — its name, difficult
 
 ## Integration
 
-All artifacts are published to Maven Central under the group `org.mcpk.protocol`:
+> [!WARNING]
+> Parkour Protocol is in alpha (0.x). The wire format and APIs may change between releases without backwards
+> compatibility, so keep servers and clients on matching versions.
 
-```gradle
-repositories {
-  mavenCentral()
-}
-```
-
-Fabric mods should bundle `client-fabric` into their own jar with Loom's `include(...)` rather than ask players to
-install it as a separate mod. If several mods bundle it, Fabric Loader loads only the newest version.
+All artifacts are published to Maven Central under the group `org.mcpk.protocol`.
 
 Pick the guide for your platform:
 
@@ -55,12 +50,6 @@ Packets 0 to 2 form the [handshake](docs/handshake.md) and are handled by the li
 | 7  | AddLandingBlockPacket    | `id: UUID, boundingBox: BoundingBox, mode: LandingBlockMode` | S2C  |
 | 8  | RemoveLandingBlockPacket | `id: UUID`                                | S2C  |
 
-### Splits
-
-A `Split` is encoded as `box: BoundingBox, intersectionType: IntersectionType, name: String?, personalBest: Long?`.
-Splits are listed in display order; clients should not assume the player reaches them in that order.
-The finish is a split too: its personal best is the player's personal best on the whole parkour.
-
 ### Permissions
 
 A permission is an arbitrary string, granted and revoked by the server for the rest of the session.
@@ -75,4 +64,3 @@ The protocol is meant to grow with the people who use it.
 If you maintain a parkour server or a parkour-related client mod and something is missing – a packet, a field, or a platform – open an issue or a pull request.
 
 - [Development](docs/development.md): project structure, building and testing locally
-- [Releasing](docs/releasing.md): publishing a new version
