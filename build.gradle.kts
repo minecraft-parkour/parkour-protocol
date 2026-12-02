@@ -50,6 +50,14 @@ subprojects {
         useJUnitPlatform()
     }
 
+    tasks.withType<Jar>().configureEach {
+        from(rootProject.file("LICENSE")) {
+            into("META-INF")
+            // Shadow and remap jars also see the copy inside the jars they repackage.
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
+    }
+
     // Default to a Java 8 toolchain to ensure compatibility with minecraft 1.8.
     // Modules needing a newer version override this in their own build file.
     java {

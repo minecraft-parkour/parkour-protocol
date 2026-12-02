@@ -2,3 +2,5 @@ name: ParkourProtocol
 version: '${version}'
 api-version: '1.13'
 main: org.mcpk.protocol.server.bukkit.ParkourProtocolPlugin
+authors: [Rebux]
+website: https://github.com/minecraft-parkour/parkour-protocol
