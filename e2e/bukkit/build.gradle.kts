@@ -2,7 +2,7 @@ import xyz.jpenilla.runpaper.task.RunServer
 
 plugins {
     java
-    id("xyz.jpenilla.run-paper") version "3.0.2"
+    id("xyz.jpenilla.run-paper") version "3.1.0"
 }
 
 repositories {
@@ -23,7 +23,7 @@ dependencies {
     // The plugin is compiled against the oldest API, like server-bukkit, so one jar runs on every test server.
     compileOnly("org.bukkit:bukkit:1.8.8-R0.1-SNAPSHOT")
     compileOnly("org.mcpk.protocol:server-bukkit:${property("protocolVersion")}")
-    protocolPlugin("org.mcpk.protocol:server-bukkit:${property("protocolVersion")}")
+    protocolPlugin("org.mcpk.protocol:server-bukkit:${property("protocolVersion")}:plugin")
 }
 
 java {
@@ -37,17 +37,38 @@ sourceSets.main {
 
 // One server per client under test: Forge 1.8.9 joins 1.8.8, and Fabric joins the Paper build of the
 // same Minecraft version (26.1.2, 26.3). Each runs in its own directory under run/.
-val servers = mapOf("1.8.8" to 8, "26.1.2" to 25, "26.3" to 25)
+// The "via" server is a modern Paper with ViaVersion, ViaBackwards and ViaRewind, which Forge 1.8.9
+// joins to test the plugin channel through Via's protocol translation.
+data class TestServer(val name: String, val minecraftVersion: String, val javaVersion: Int, val via: Boolean = false)
 
-servers.forEach { (minecraftVersion, javaVersion) ->
-    tasks.register<RunServer>("runServer_" + minecraftVersion.replace('.', '_')) {
+val servers = listOf(
+    TestServer("1_8_8", "1.8.8", 8),
+    TestServer("26_1_2", "26.1.2", 25),
+    TestServer("26_3", "26.3", 25),
+    TestServer("26_3_via", "26.3", 25, via = true),
+)
+
+val viaVersion = property("viaVersion")
+val viaBackwardsVersion = property("viaBackwardsVersion")
+val viaRewindVersion = property("viaRewindVersion")
+
+servers.forEach { server ->
+    tasks.register<RunServer>("runServer_" + server.name) {
         group = "e2e"
-        description = "Runs a Paper $minecraftVersion server with ParkourProtocol and the e2e plugin."
-        minecraftVersion(minecraftVersion)
-        runDirectory = layout.projectDirectory.dir("run/$minecraftVersion")
-        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
+        description = "Runs a Paper ${server.minecraftVersion} server with ParkourProtocol and the e2e plugin" +
+            (if (server.via) ", ViaVersion, ViaBackwards and ViaRewind." else ".")
+        minecraftVersion(server.minecraftVersion)
+        runDirectory = layout.projectDirectory.dir("run/" + server.minecraftVersion + if (server.via) "-via" else "")
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(server.javaVersion) }
         pluginJars(tasks.jar.flatMap { it.archiveFile })
         pluginJars(protocolPlugin)
+        if (server.via) {
+            downloadPlugins {
+                url("https://github.com/ViaVersion/ViaVersion/releases/download/$viaVersion/ViaVersion-$viaVersion.jar")
+                url("https://github.com/ViaVersion/ViaBackwards/releases/download/$viaBackwardsVersion/ViaBackwards-$viaBackwardsVersion.jar")
+                url("https://github.com/ViaVersion/ViaRewind/releases/download/$viaRewindVersion/ViaRewind-$viaRewindVersion.jar")
+            }
+        }
 
         val dir = runDirectory.get().asFile
         doFirst {

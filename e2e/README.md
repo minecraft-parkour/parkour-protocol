@@ -10,7 +10,7 @@ Run them with the root wrapper and `-p`, e.g. `./gradlew -p e2e/minestom run`.
 | Build              | What it is                                                                                    |
 |--------------------|-----------------------------------------------------------------------------------------------|
 | `e2e/shared`       | The scenario: a fixed packet sequence every server sends and every mod checks. Shared as source |
-| `e2e/bukkit`       | Paper servers (1.8.8, 26.1.2, 26.3) with the standalone `ParkourProtocol` plugin and an e2e plugin |
+| `e2e/bukkit`       | Paper servers (1.8.8, 26.1.2, 26.3, and 26.3 with Via) with the standalone `ParkourProtocol` plugin and an e2e plugin |
 | `e2e/minestom`     | A flat Minestom server (26.2) that also checks the handshake order                            |
 | `e2e/fabric`       | Two Fabric test mods bundling *different* library versions, and a runner that loads both     |
 | `e2e/forge`        | A Forge 1.8.9 jar with two test mods, run against the shaded `client-forge` jar only          |
@@ -30,9 +30,14 @@ every library change.
 | Client           | Server                                   | Command                                         | Address           |
 |------------------|------------------------------------------|-------------------------------------------------|-------------------|
 | Forge 1.8.9      | Paper 1.8.8                              | `./gradlew -p e2e/bukkit runServer_1_8_8`       | `localhost`       |
+| Forge 1.8.9      | Paper 26.3 with ViaVersion, ViaBackwards and ViaRewind | `./gradlew -p e2e/bukkit runServer_26_3_via` | `localhost` |
 | Fabric 26.1.2    | Paper 26.1.2                             | `./gradlew -p e2e/bukkit runServer_26_1_2`      | `localhost`       |
 | Fabric 26.3      | Paper 26.3                               | `./gradlew -p e2e/bukkit runServer_26_3`        | `localhost`       |
 | Fabric 26.2      | Minestom 26.2                            | `./gradlew -p e2e/minestom run`                 | `localhost:25566` |
+
+The Via server is how most 1.8.9 players reach the protocol: a modern server that translates for old
+clients. It checks that the `parkour:protocol` channel, its `REGISTER` and the packets survive Via's
+translation in both directions. The Via plugin versions are in `e2e/bukkit/gradle.properties`.
 
 Minestom speaks exactly one Minecraft version, so the Minestom server needs the Fabric client for that version.
 
@@ -107,6 +112,7 @@ and the check proves nothing.
 ### PER-22: Forge 1.8.9
 
 - [ ] `e2e/forge runClient` against `runServer_1_8_8`: PASS, and `[e2e-b] received Join`
+- [x] `e2e/forge runClient` against `runServer_26_3_via`: the same result through ViaVersion/ViaRewind
 - [ ] The `collectMods` jars in a real Forge 1.8.9 installation: same result. This is the check
       that the published jar works on its own, outside the dev environment
 - [ ] `/e2e` prints `parkour-protocol 0.1.0-SNAPSHOT from client-forge-0.1.0-SNAPSHOT.jar`
