@@ -13,6 +13,11 @@ val fabricApiVersions = mapOf(
 val mc = providers.gradleProperty("mc").get()
 val fabricApi = fabricApiVersions[mc] ?: error("Unknown -Pmc=$mc, expected one of ${fabricApiVersions.keys}")
 
+// -Pviafabricplus adds ViaFabricPlus to mod-a's dev client, so it can join the Paper 1.8.8 server
+// like a modern player on an old server. Its builds target exactly one Minecraft version.
+val viaFabricPlus = providers.gradleProperty("viafabricplus").isPresent
+if (viaFabricPlus && mc != "26.3") error("-Pviafabricplus needs -Pmc=26.3, the version ViaFabricPlus ${property("viaFabricPlusVersion")} supports")
+
 subprojects {
     apply(plugin = "net.fabricmc.fabric-loom")
 
@@ -36,6 +41,22 @@ subprojects {
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
         options.release = 25
+    }
+}
+
+if (viaFabricPlus) {
+    project(":mod-a") {
+        repositories {
+            maven("https://api.modrinth.com/maven") {
+                content { includeGroup("maven.modrinth") }
+            }
+        }
+        dependencies {
+            // The Modrinth jar bundles ViaVersion and its other libraries.
+            "runtimeOnly"("maven.modrinth:viafabricplus:${rootProject.property("viaFabricPlusVersion")}") {
+                isTransitive = false
+            }
+        }
     }
 }
 

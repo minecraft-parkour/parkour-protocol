@@ -31,6 +31,7 @@ every library change.
 |------------------|------------------------------------------|-------------------------------------------------|-------------------|
 | Forge 1.8.9      | Paper 1.8.8                              | `./gradlew -p e2e/bukkit runServer_1_8_8`       | `localhost`       |
 | Forge 1.8.9      | Paper 26.3 with ViaVersion, ViaBackwards and ViaRewind | `./gradlew -p e2e/bukkit runServer_26_3_via` | `localhost` |
+| Fabric 26.3 with ViaFabricPlus (`-Pviafabricplus`) | Paper 1.8.8 | `./gradlew -p e2e/bukkit runServer_1_8_8` | `localhost` |
 | Fabric 26.1.2    | Paper 26.1.2                             | `./gradlew -p e2e/bukkit runServer_26_1_2`      | `localhost`       |
 | Fabric 26.3      | Paper 26.3                               | `./gradlew -p e2e/bukkit runServer_26_3`        | `localhost`       |
 | Fabric 26.2      | Minestom 26.2                            | `./gradlew -p e2e/minestom run`                 | `localhost:25566` |
@@ -38,6 +39,11 @@ every library change.
 The Via server is how most 1.8.9 players reach the protocol: a modern server that translates for old
 clients. It checks that the `parkour:protocol` channel, its `REGISTER` and the packets survive Via's
 translation in both directions. The Via plugin versions are in `e2e/bukkit/gradle.properties`.
+
+ViaFabricPlus is the other direction: a modern client that joins an old server. Start mod-a with
+`-Pmc=26.3 -Pviafabricplus` and pick 1.8.x in ViaFabricPlus's protocol selector on the server list
+before joining. The ViaFabricPlus version is in `e2e/fabric/gradle.properties`; each of its builds
+supports one Minecraft version.
 
 Minestom speaks exactly one Minecraft version, so the Minestom server needs the Fabric client for that version.
 
@@ -107,6 +113,7 @@ and the check proves nothing.
 - [ ] `:mod-a:runClient` with `-Pmc=26.3` against `runServer_26_3`: PASS
 - [ ] `:runner:runClient` (both versions): the log lists only one `parkour-protocol`, version
       `0.1.0-SNAPSHOT`; mod-a passes and mod-b prints `received Join` with `Fabric Loader loaded 0.1.0-SNAPSHOT`
+- [x] `:mod-a:runClient -Pmc=26.3 -Pviafabricplus` against `runServer_1_8_8`, with 1.8.x selected in ViaFabricPlus: PASS
 - [ ] Optional: the `collectMods` jars in a real launcher instance
 
 ### PER-22: Forge 1.8.9
