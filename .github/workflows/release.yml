@@ -8,30 +8,45 @@ on:
       version:
         description: "Version to publish, without a leading v (e.g. 0.1.0)"
         required: true
+      target:
+        description: >-
+          Where to publish. Anything but "all" redoes one part of a release whose tag already exists,
+          e.g. after that part failed.
+        type: choice
+        default: all
+        options: [all, central, github, modrinth]
 
-# Write access creates the GitHub Release and its tag.
+# Jobs that need more ask for it themselves.
 permissions:
-  contents: write
+  contents: read
 
 # Two releases at once would upload two deployments of overlapping versions.
 concurrency:
   group: release
   cancel-in-progress: false
 
+# The build job builds and checks everything once. Each destination then publishes from its
+# artifacts in its own job, so a failed upload can be rerun without publishing anywhere twice.
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      target: ${{ steps.version.outputs.target }}
 
     steps:
-      - uses: actions/checkout@v7
-
       # The tag is the single source of truth for the released version, so a tag
       # can never disagree with what gradle.properties happens to hold.
       - name: Resolve version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+          TARGET: ${{ inputs.target || 'all' }}
         run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            version="${{ inputs.version }}"
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            version="$INPUT_VERSION"
           else
             version="${GITHUB_REF_NAME#v}"
           fi
@@ -41,8 +56,27 @@ jobs:
               exit 1
               ;;
           esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Publishing $version"
+
+          # A manual run builds the tagged commit if the tag exists, so redoing part of a release
+          # publishes the same code. Otherwise it builds the selected branch and the GitHub job tags it.
+          ref="$GITHUB_SHA"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" >/dev/null 2>&1; then
+            ref="refs/tags/v$version"
+          elif [ "$TARGET" != all ]; then
+            echo "Tag v$version does not exist; publishing only to $TARGET needs an existing release" >&2
+            exit 1
+          fi
+
+          {
+            echo "version=$version"
+            echo "target=$TARGET"
+            echo "ref=$ref"
+          } >> "$GITHUB_OUTPUT"
+          echo "Publishing $version from $ref to: $TARGET"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.version.outputs.ref }}
 
       - name: Set up JDKs
         uses: actions/setup-java@v5
@@ -56,17 +90,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       # Fails before the build if a secret is missing, instead of uploading an unsigned bundle
-      # or stopping halfway between Central and Modrinth.
+      # or stopping halfway between the destinations.
       - name: Check secrets
         env:
+          TARGET: ${{ steps.version.outputs.target }}
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: |
+          names=()
+          case "$TARGET" in
+            all) names=(CENTRAL_USERNAME CENTRAL_PASSWORD SIGNING_KEY SIGNING_PASSWORD MODRINTH_TOKEN) ;;
+            central) names=(CENTRAL_USERNAME CENTRAL_PASSWORD SIGNING_KEY SIGNING_PASSWORD) ;;
+            modrinth) names=(MODRINTH_TOKEN) ;;
+          esac
           missing=0
-          for name in CENTRAL_USERNAME CENTRAL_PASSWORD SIGNING_KEY SIGNING_PASSWORD MODRINTH_TOKEN; do
+          for name in "${names[@]}"; do
             if [ -z "${!name}" ]; then
               echo "Missing secret: $name" >&2
               missing=1
@@ -74,20 +115,27 @@ jobs:
           done
           exit "$missing"
 
-      # Builds, signs and publishes every module into one staging directory, then zips it
-      # into the bundle the Central Portal expects.
-      - name: Build the Central bundle
+      # For Central, also signs and publishes every module into one staging directory and zips
+      # it into the bundle the Central Portal expects.
+      - name: Build
         env:
           ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
-        run: >
-          ./gradlew build centralBundle
-          -Pversion=${{ steps.version.outputs.version }}
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64
-          --stacktrace
+          VERSION: ${{ steps.version.outputs.version }}
+          CENTRAL: ${{ steps.version.outputs.target == 'all' || steps.version.outputs.target == 'central' }}
+        run: |
+          tasks=(build)
+          if [ "$CENTRAL" = true ]; then
+            tasks+=(centralBundle)
+          fi
+          ./gradlew "${tasks[@]}" \
+            -Pversion="$VERSION" \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64 \
+            --stacktrace
 
       # Central rejects unsigned files anyway, but this fails with a clearer message.
       - name: Check signatures
+        if: steps.version.outputs.target == 'all' || steps.version.outputs.target == 'central'
         run: |
           unsigned=$(find build/staging-deploy -type f \( -name '*.jar' -o -name '*.pom' -o -name '*.module' \) \
             -exec sh -c '[ -f "$1.asc" ] || echo "$1"' _ {} \;)
@@ -97,6 +145,43 @@ jobs:
             exit 1
           fi
 
+      - name: Upload the Central bundle
+        if: steps.version.outputs.target == 'all' || steps.version.outputs.target == 'central'
+        uses: actions/upload-artifact@v7
+        with:
+          name: central-bundle
+          path: build/central/central-bundle.zip
+          if-no-files-found: error
+
+      # The files people install by hand, for the GitHub Release and Modrinth. Copied into one
+      # folder first: upload-artifact would keep the module folders of several paths.
+      - name: Collect the release jars
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release-jars
+          cp "server-bukkit/build/libs/server-bukkit-$VERSION-plugin.jar" \
+            "client-forge/build/libs/client-forge-$VERSION.jar" \
+            "client-fabric/build/libs/client-fabric-$VERSION.jar" \
+            release-jars/
+
+      - name: Upload the release jars
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-jars
+          path: release-jars/
+          if-no-files-found: error
+
+  central:
+    needs: build
+    if: needs.build.outputs.target == 'all' || needs.build.outputs.target == 'central'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: central-bundle
+
       # USER_MANAGED: Central validates the deployment and then waits for a manual
       # "Publish" in the portal. Releases on Central can never be deleted, so nothing
       # goes public without that click.
@@ -104,7 +189,7 @@ jobs:
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           api="https://central.sonatype.com/api/v1/publisher"
@@ -114,7 +199,7 @@ jobs:
           name=$(jq -rn --arg name "parkour-protocol $VERSION" '$name | @uri')
           deployment=$(curl --fail-with-body -sS \
             -H "Authorization: Bearer $token" \
-            --form "bundle=@build/central/central-bundle.zip" \
+            --form "bundle=@central-bundle.zip" \
             "$api/upload?publishingType=USER_MANAGED&name=$name")
           echo "Uploaded deployment $deployment"
 
@@ -147,33 +232,62 @@ jobs:
           echo "Deployment $deployment was not validated within 10 minutes; check the Central Portal." >&2
           exit 1
 
-      # Server owners and Forge players download the jars from here: the Bukkit plugin is not on
-      # Maven Central, and Forge 1.8.9 has no jar-in-jar. A rerun replaces the files of an existing release.
+  # Server owners and Forge players download the jars from here: the Bukkit plugin is not on
+  # Maven Central, and Forge 1.8.9 has no jar-in-jar.
+  github:
+    needs: [build, central]
+    # Waits for Central to validate, but also runs when this run skips Central.
+    if: >-
+      !cancelled() && needs.build.result == 'success'
+      && (needs.central.result == 'success' || needs.central.result == 'skipped')
+      && (needs.build.outputs.target == 'all' || needs.build.outputs.target == 'github')
+    runs-on: ubuntu-latest
+    # Write access creates the release and, for a manual run without a tag, the tag.
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-jars
+          path: jars
+
+      # A rerun replaces the files of an existing release.
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           tag="v$VERSION"
-          files=(
-            "server-bukkit/build/libs/server-bukkit-$VERSION-plugin.jar"
-            "client-forge/build/libs/client-forge-$VERSION.jar"
-            "client-fabric/build/libs/client-fabric-$VERSION.jar"
-          )
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "${files[@]}" --clobber
+            gh release upload "$tag" jars/*.jar --clobber
           else
-            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" \
+            gh release create "$tag" jars/*.jar --target "$GITHUB_SHA" \
               --title "Parkour Protocol $VERSION" --generate-notes --prerelease
           fi
 
-      # One Modrinth project holds all three jars as separate versions, each with its own loaders
-      # and Minecraft versions. A rerun skips versions that are already uploaded.
+  # One Modrinth project holds all three jars as separate versions, each with its own loaders
+  # and Minecraft versions. A rerun skips versions that are already uploaded.
+  modrinth:
+    needs: [build, central]
+    if: >-
+      !cancelled() && needs.build.result == 'success'
+      && (needs.central.result == 'success' || needs.central.result == 'skipped')
+      && (needs.build.outputs.target == 'all' || needs.build.outputs.target == 'modrinth')
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-jars
+          path: jars
+
       - name: Upload to Modrinth
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
           PROJECT_ID: MpXavMRx
           # Fabric API, which the Fabric mod needs for its networking.
           FABRIC_API_ID: P7dR8mSH
@@ -186,8 +300,15 @@ jobs:
           # 0.x releases are alphas; the README warns that the wire format may still change.
           case "$VERSION" in 0.*) channel=alpha ;; *) channel=release ;; esac
 
+          # Modrinth answers 404 when the token may not see the project, which a draft project needs
+          # the "Read projects" and "Read versions" scopes for.
           existing=$(curl --fail-with-body -sS -A "$ua" -H "Authorization: $MODRINTH_TOKEN" \
-            "$api/project/$PROJECT_ID/version" | jq -r '.[].version_number')
+            "$api/project/$PROJECT_ID/version") || {
+            echo "Cannot list the versions of Modrinth project $PROJECT_ID: $existing" >&2
+            echo "Check the project ID and that MODRINTH_TOKEN has the Read projects and Read versions scopes." >&2
+            exit 1
+          }
+          existing=$(jq -r '.[].version_number' <<<"$existing")
           game_versions=$(curl --fail-with-body -sS -A "$ua" "$api/tag/game_version")
 
           # Release versions from the given one on, oldest first.
@@ -224,10 +345,10 @@ jobs:
               "$api/version" | jq -r '"Uploaded Modrinth version \(.version_number) (\(.id))"'
           }
 
-          upload bukkit Bukkit "server-bukkit/build/libs/server-bukkit-$VERSION-plugin.jar" \
+          upload bukkit Bukkit "jars/server-bukkit-$VERSION-plugin.jar" \
             '["bukkit","spigot","paper"]' "$(versions_from 1.8.8)" '[]'
-          upload forge Forge "client-forge/build/libs/client-forge-$VERSION.jar" \
+          upload forge Forge "jars/client-forge-$VERSION.jar" \
             '["forge"]' '["1.8.9"]' '[]'
-          upload fabric Fabric "client-fabric/build/libs/client-fabric-$VERSION.jar" \
+          upload fabric Fabric "jars/client-fabric-$VERSION.jar" \
             '["fabric"]' "$(versions_from 26.1)" \
             "$(jq -nc --arg id "$FABRIC_API_ID" '[{project_id: $id, dependency_type: "required"}]')"

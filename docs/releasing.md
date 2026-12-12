@@ -19,18 +19,31 @@ local and snapshot builds.
 
 ## What the workflow does
 
-1. Builds every module and signs every file with the project's GPG key.
-2. Zips all modules into one bundle (`./gradlew centralBundle`) and uploads it to the
-   [Central Portal](https://central.sonatype.com/publishing/deployments) as a single deployment.
-3. Waits until Central has validated the deployment, and fails if Central rejects it.
-4. Creates a GitHub Release for the tag, marked as a pre-release, with release notes generated from the commits.
-   It carries the files that people install by hand: the Bukkit plugin and the Forge and Fabric mods.
-5. Uploads the same three jars to the [Modrinth project](https://modrinth.com/project/MpXavMRx) as separate
-   versions (`<version>-bukkit`, `<version>-forge`, `<version>-fabric`), each with its loaders and Minecraft versions.
-   The Bukkit and Fabric versions list every Minecraft release Modrinth knows from 1.8.8 and 26.1 on at release time.
+The workflow runs in four jobs:
 
-Rerunning a failed release is safe: the GitHub Release gets its files replaced, and Modrinth versions that
-already exist are skipped.
+1. **build** builds every module, signs every file with the project's GPG key and zips all modules into one
+   bundle (`./gradlew centralBundle`). It hands the bundle and the three jars people install by hand (the Bukkit
+   plugin and the Forge and Fabric mods) to the other jobs.
+2. **central** uploads the bundle to the [Central Portal](https://central.sonatype.com/publishing/deployments)
+   as a single deployment, waits until Central has validated it, and fails if Central rejects it.
+3. **github** creates a GitHub Release for the tag, marked as a pre-release, with release notes generated from
+   the commits and the three jars attached.
+4. **modrinth** uploads the same three jars to the [Modrinth project](https://modrinth.com/project/MpXavMRx) as
+   separate versions (`<version>-bukkit`, `<version>-forge`, `<version>-fabric`), each with its loaders and
+   Minecraft versions. The Bukkit and Fabric versions list every Minecraft release Modrinth knows from 1.8.8 and
+   26.1 on at release time.
+
+**github** and **modrinth** start once Central has validated the deployment, and run side by side.
+
+## When part of a release fails
+
+Each destination has its own job, so *Re-run failed jobs* on the run only repeats what failed. Reruns are safe:
+the GitHub Release gets its files replaced, and Modrinth versions that already exist are skipped.
+
+To redo one destination in a new run instead, for example after the workflow itself was fixed, start the workflow
+by hand with the version and a **target** of `central`, `github` or `modrinth`. Such a run builds the tagged commit
+and publishes only there, so it needs the tag to exist. Do not pick `central` while an earlier deployment of the
+same version still waits in the Central Portal: drop that one first.
 
 The Central deployment is **not published automatically**. It waits in the Central Portal until someone clicks
 *Publish* there, or *Drop* to discard it. A version published on Maven Central can never be deleted or
