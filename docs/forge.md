@@ -10,7 +10,7 @@ separate mod that players install next to yours:
 
 ```
 mods/
-├── client-forge-0.1.0.jar   ← the library (mod id parkour-protocol)
+├── client-forge-0.2.0.jar   ← the library (mod id parkour-protocol)
 └── yourmod.jar
 ```
 
@@ -34,7 +34,7 @@ Depend on `client-forge` as a remapped mod dependency (e.g. with [Essential Loom
 
 ```gradle
 dependencies {
-  modImplementation "org.mcpk.protocol:client-forge:0.1.0"
+  modImplementation "org.mcpk.protocol:client-forge:0.2.0"
 }
 ```
 

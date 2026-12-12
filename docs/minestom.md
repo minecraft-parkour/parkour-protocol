@@ -17,7 +17,7 @@ Depend on `server-minestom`. Minestom itself is not bundled, so your server prov
 
 ```gradle
 dependencies {
-  implementation "org.mcpk.protocol:server-minestom:0.1.0"
+  implementation "org.mcpk.protocol:server-minestom:0.2.0"
 }
 ```
 

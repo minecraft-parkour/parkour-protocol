@@ -21,8 +21,8 @@ versions (`net.fabricmc.fabric-loom`), it is a normal dependency:
 
 ```gradle
 dependencies {
-  implementation "org.mcpk.protocol:client-fabric:0.1.0"
-  include "org.mcpk.protocol:client-fabric:0.1.0"
+  implementation "org.mcpk.protocol:client-fabric:0.2.0"
+  include "org.mcpk.protocol:client-fabric:0.2.0"
 }
 ```
 

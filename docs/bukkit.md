@@ -13,7 +13,7 @@ repositories {
 }
 ```
 
-The library runs as a standalone plugin named `ParkourProtocol`: `server-bukkit-0.1.0-plugin.jar`, which bundles
+The library runs as a standalone plugin named `ParkourProtocol`: `server-bukkit-0.2.0-plugin.jar`, which bundles
 everything it needs. It is not on Maven Central: server owners download it from the
 [releases](https://github.com/minecraft-parkour/parkour-protocol/releases) and install it in the `plugins/` folder
 next to your plugin, so link to it in your plugin's install instructions. The plugin initializes the service
@@ -23,7 +23,7 @@ Compile against the `server-bukkit` jar from Maven Central, which holds only the
 
 ```gradle
 dependencies {
-  compileOnly "org.mcpk.protocol:server-bukkit:0.1.0"
+  compileOnly "org.mcpk.protocol:server-bukkit:0.2.0"
 }
 ```
 
