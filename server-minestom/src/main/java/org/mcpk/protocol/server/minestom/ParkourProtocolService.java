@@ -28,13 +28,19 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
 
   private final ProtocolLogger logger = new Slf4jProtocolLogger(LoggerFactory.getLogger(ParkourProtocolService.class));
 
+  private volatile boolean initialized;
+
   public static void init() {
-    INSTANCE.ensureNotInitialized();
+    if (INSTANCE.initialized) {
+      throw new IllegalStateException("ParkourProtocolService is already initialized");
+    }
     INSTANCE.setup();
   }
 
   public static ParkourProtocolService get() {
-    INSTANCE.ensureInitialized();
+    if (!INSTANCE.initialized) {
+      throw new IllegalStateException("ParkourProtocolService is not initialized");
+    }
     return INSTANCE;
   }
 

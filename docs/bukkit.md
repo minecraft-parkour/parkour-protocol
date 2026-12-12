@@ -13,36 +13,37 @@ repositories {
 }
 ```
 
-There are two ways to use the library.
+The library runs as a standalone plugin named `ParkourProtocol`: `server-bukkit-0.1.0-plugin.jar`, which bundles
+everything it needs. It is not on Maven Central: server owners download it from the
+[releases](https://github.com/minecraft-parkour/parkour-protocol/releases) and install it in the `plugins/` folder
+next to your plugin, so link to it in your plugin's install instructions. The plugin initializes the service
+itself, and every plugin that uses the protocol shares it.
 
-### Shaded into your plugin
-
-Depend on `server-bukkit` and shade it into your plugin jar (e.g. with the [Shadow](https://gradleup.com/shadow/) plugin):
+Compile against the `server-bukkit` jar from Maven Central, which holds only the API. The plugin provides it at runtime:
 
 ```gradle
 dependencies {
-  implementation "org.mcpk.protocol:server-bukkit:0.1.0"
+  compileOnly "org.mcpk.protocol:server-bukkit:0.1.0"
 }
 ```
 
-Then initialize the service once in your plugin:
+and depend on the plugin in your `plugin.yml`, so it is enabled before yours:
 
-```java
-public class MyPlugin extends JavaPlugin {
-
-  @Override
-  public void onEnable() {
-    ParkourProtocolService.init(this);
-  }
-}
+```yaml
+depend: [ParkourProtocol]
 ```
 
-### As a standalone plugin
+Use `softdepend` instead if your plugin should also run without it. Then check that the plugin is enabled before
+touching any protocol class.
 
-The `server-bukkit` artifact also comes as a standalone plugin named `ParkourProtocol`: the jar with the `plugin` classifier
-(`server-bukkit-0.1.0-plugin.jar`), which bundles everything it needs. Install it in the server's `plugins/` folder,
-list it under `depend` in your `plugin.yml`, and use `compileOnly` instead of `implementation`.
-The plugin then initializes the service itself, so you skip the `init` call.
+Do not shade `server-bukkit` into your plugin jar. Only one copy of the library can handle the `parkour:protocol`
+channel, and a shaded copy is never initialized: `ParkourProtocolService.get()` throws an `IllegalStateException`.
+
+### Versions
+
+All plugins on a server share the one installed `ParkourProtocol` plugin. Build against the oldest version that
+has what you need, and require at least that version in your install instructions: a plugin compiled against
+a newer version can fail with `NoSuchMethodError` or `NoClassDefFoundError` on a server that has an older one.
 
 ## Sessions
 

@@ -1,6 +1,7 @@
 # Releasing
 
-All artifacts are published to Maven Central under the group `org.mcpk.protocol`.
+The libraries are published to Maven Central under the group `org.mcpk.protocol`, including the Forge and Fabric
+mods, which other mods compile against.
 
 ## Cutting a release
 

@@ -27,21 +27,6 @@ public abstract class AbstractServerParkourProtocolService<Player extends Abstra
     new ConcurrentHashMap<>();
   private final Map<UUID, Player> players = new ConcurrentHashMap<>();
 
-  protected volatile boolean initialized;
-
-
-  protected void ensureInitialized() {
-    if (!this.initialized) {
-      throw new IllegalStateException("ParkourProtocolService is not initialized");
-    }
-  }
-
-  protected void ensureNotInitialized() {
-    if (this.initialized) {
-      throw new IllegalStateException("ParkourProtocolService is already initialized");
-    }
-  }
-
   /// Registers a handler for the given packet type.
   /// Multiple handlers can be registered for the same packet type, and all will be invoked upon receipt.
   /// Handlers only receive packets from players with a session.

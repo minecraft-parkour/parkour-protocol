@@ -7,6 +7,11 @@ public class ParkourProtocolPlugin extends JavaPlugin {
 
   @Override
   public void onEnable() {
-    ParkourProtocolService.init(this);
+    ParkourProtocolService.enable(this);
+  }
+
+  @Override
+  public void onDisable() {
+    ParkourProtocolService.disable();
   }
 }

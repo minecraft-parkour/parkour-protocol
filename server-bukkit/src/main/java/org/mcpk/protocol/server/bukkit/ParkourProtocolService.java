@@ -5,8 +5,6 @@ import org.mcpk.protocol.core.packet.WirePacket;
 import org.mcpk.protocol.server.bukkit.event.ParkourSessionStartEvent;
 import org.mcpk.protocol.server.common.AbstractServerParkourProtocolService;
 import org.mcpk.protocol.core.ProtocolLogger;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventPriority;
@@ -22,25 +20,33 @@ import org.jspecify.annotations.Nullable;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ParkourProtocolService extends AbstractServerParkourProtocolService<ParkourPlayer> {
 
-  private static final ParkourProtocolService INSTANCE = new ParkourProtocolService();
+  // Volatile, because plugins may call get() from async tasks.
+  private static volatile @Nullable ParkourProtocolService instance;
 
-  private JavaPlugin plugin;
-  private ProtocolLogger logger;
-
-  public static void init(JavaPlugin plugin) {
-    INSTANCE.ensureNotInitialized();
-    INSTANCE.setup(plugin);
-  }
+  private final JavaPlugin plugin;
+  private final ProtocolLogger logger;
 
   public static ParkourProtocolService get() {
-    INSTANCE.ensureInitialized();
-    return INSTANCE;
+    ParkourProtocolService service = instance;
+    if (service == null) {
+      throw new IllegalStateException("ParkourProtocolService is not initialized");
+    }
+    return service;
   }
 
-  private void setup(JavaPlugin plugin) {
+  /// Starts the service. Called by the standalone `ParkourProtocol` plugin when it is enabled.
+  static void enable(JavaPlugin plugin) {
+    instance = new ParkourProtocolService(plugin);
+  }
+
+  /// Stops handing out the service. Bukkit itself unregisters the channel and listeners of a disabled plugin.
+  static void disable() {
+    instance = null;
+  }
+
+  private ParkourProtocolService(JavaPlugin plugin) {
     this.plugin = plugin;
     this.logger = new BukkitProtocolLogger(plugin.getLogger());
 
@@ -64,8 +70,6 @@ public final class ParkourProtocolService extends AbstractServerParkourProtocolS
 
     // MONITOR runs last, so other plugins' quit listeners still see the session.
     this.listen(PlayerQuitEvent.class, event -> this.onPlayerQuit(event.getPlayer().getUniqueId()));
-
-    this.initialized = true;
   }
 
   @Override
