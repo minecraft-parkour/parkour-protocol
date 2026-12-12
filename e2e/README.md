@@ -14,6 +14,7 @@ Run them with the root wrapper and `-p`, e.g. `./gradlew -p e2e/minestom run`.
 | `e2e/minestom`     | A flat Minestom server (26.2) that also checks the handshake order                            |
 | `e2e/fabric`       | Two Fabric test mods bundling *different* library versions, and a runner that loads both     |
 | `e2e/forge`        | A Forge 1.8.9 jar with two test mods, run against the shaded `client-forge` jar only          |
+| `e2e/proxy`        | Velocity and BungeeCord in front of a backend with the protocol and one without              |
 
 ## 1. Publish the library
 
@@ -67,6 +68,32 @@ version Paper has a build for; `client-fabric` itself supports 26.1 and newer.
 | `./gradlew -p e2e/forge collectMods`                     | Writes `client-forge-*.jar` and `e2e-forge.jar` to `e2e/forge/build/e2e-mods/`, for a real Forge 1.8.9-11.15.1.2318 installation |
 
 In the client, `/e2e` prints the session state, the library version and the scenario result.
+
+mod-a of both platforms also logs every session start and end, in the chat (if there is one) and in
+the client log:
+
+```
+[session] Session #1b2c3d started, on the client thread
+[session] Session #1b2c3d ended; current session: none, EXECUTE_MACROS: false, on the client thread
+```
+
+A listener that runs anywhere else prints `FAIL off the client thread` with the thread's name.
+The chat is gone after a disconnect, so check the log for the end of the session there.
+
+## 4. Behind a proxy
+
+The proxies check that a session ends when the player switches to a backend without the protocol.
+Each needs two backends from `e2e/bukkit`: one with the protocol on 25565, and a `_plain` one without
+any plugins on 25567. Join the proxy at `localhost:25577`; it sends you to `protocol` first.
+Switch with `/server plain` and `/server protocol`.
+
+| Client      | Proxy                                         | Backends                                         |
+|-------------|-----------------------------------------------|--------------------------------------------------|
+| Fabric 26.3 | `./gradlew -p e2e/proxy runVelocity`          | `runServer_26_3` and `runServer_26_3_plain`      |
+| Forge 1.8.9 | `./gradlew -p e2e/proxy runBungeeCord`        | `runServer_1_8_8` and `runServer_1_8_8_plain`    |
+
+The proxy versions are in `e2e/proxy/gradle.properties`. BungeeCord is downloaded from its GitHub
+releases, as run-paper has no task for it.
 
 ## What a passing run looks like
 
@@ -123,6 +150,18 @@ and the check proves nothing.
 - [ ] The `collectMods` jars in a real Forge 1.8.9 installation: same result. This is the check
       that the published jar works on its own, outside the dev environment
 - [ ] `/e2e` prints `parkour-protocol 0.1.0-SNAPSHOT from client-forge-0.1.0-SNAPSHOT.jar`
+
+### Sessions
+
+- [ ] Forge 1.8.9 against `runServer_1_8_8`, then disconnect: the log shows `[session] ... ended`,
+      `current session: none, EXECUTE_MACROS: false`, on the client thread
+- [ ] Fabric 26.1.2 against `runServer_26_1_2`, then disconnect: the session ends, as above
+- [ ] Fabric 26.1.2: rejoin the same server: the old session ended, a new one started, and the scenario passes again
+- [ ] Fabric 26.3 behind Velocity: on `/server plain` the session ends, and `/e2e` prints
+      `session: none, EXECUTE_MACROS: false`. Back on `/server protocol`, a new session starts and the scenario passes
+- [ ] Forge 1.8.9 behind BungeeCord: on `/server plain` the session stays (`/e2e`: `session: active`), the
+      documented limit. Back on `/server protocol`, the old session ends and a new one replaces it.
+      Disconnecting while on `plain` ends the session
 
 ### PER-23: Minestom
 

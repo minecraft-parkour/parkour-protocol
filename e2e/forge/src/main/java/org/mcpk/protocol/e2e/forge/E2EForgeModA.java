@@ -11,6 +11,8 @@ import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.mcpk.protocol.client.common.ClientSession;
+import org.mcpk.protocol.client.common.ClientSessionListener;
 import org.mcpk.protocol.client.common.PacketHandler;
 import org.mcpk.protocol.client.forge.ParkourProtocolService;
 import org.mcpk.protocol.core.model.CommonPermissions;
@@ -24,6 +26,7 @@ import org.mcpk.protocol.core.packet.clientbound.RevokePermissionPacket;
 import org.mcpk.protocol.e2e.E2EReport;
 
 /// Registers a handler for every clientbound packet and checks the server's scenario with an [E2EReport].
+/// Also logs every session start and end, with the thread it ran on and the permission state.
 /// `/e2e` prints the result.
 @Mod(
   modid = "e2e-forge-a",
@@ -47,6 +50,7 @@ public final class E2EForgeModA {
     register(ParkourLeavePacket.class);
     register(AddLandingBlockPacket.class);
     register(RemoveLandingBlockPacket.class);
+    registerSessionListener();
 
     ClientCommandHandler.instance.registerCommand(new E2ECommand());
     LOGGER.info("Loaded; parkour-protocol " + libraryVersion());
@@ -70,6 +74,35 @@ public final class E2EForgeModA {
         }
       }
     });
+  }
+
+  private void registerSessionListener() {
+    final ParkourProtocolService service = ParkourProtocolService.get();
+    service.registerSessionListener(new ClientSessionListener() {
+      @Override
+      public void onSessionStart(ClientSession session) {
+        log("Session " + id(session) + " started");
+      }
+
+      @Override
+      public void onSessionEnd(ClientSession session) {
+        log("Session " + id(session) + " ended; current session: " + id(service.getSession())
+          + ", EXECUTE_MACROS: " + service.hasPermission(CommonPermissions.EXECUTE_MACROS));
+      }
+
+      private void log(String message) {
+        String thread = Minecraft.getMinecraft().isCallingFromMinecraftThread()
+          ? "on the client thread" : "FAIL off the client thread (" + Thread.currentThread().getName() + ")";
+        String line = "[session] " + message + ", " + thread;
+        LOGGER.info(line);
+        chat("[e2e-a] " + line);
+      }
+    });
+  }
+
+  /// @return a short id that tells sessions apart in the log, or `none`
+  private static String id(ClientSession session) {
+    return session == null ? "none" : "#" + Integer.toHexString(System.identityHashCode(session));
   }
 
   static String libraryVersion() {

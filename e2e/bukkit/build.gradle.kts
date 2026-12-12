@@ -39,13 +39,26 @@ sourceSets.main {
 // same Minecraft version (26.1.2, 26.3). Each runs in its own directory under run/.
 // The "via" server is a modern Paper with ViaVersion, ViaBackwards and ViaRewind, which Forge 1.8.9
 // joins to test the plugin channel through Via's protocol translation.
-data class TestServer(val name: String, val minecraftVersion: String, val javaVersion: Int, val via: Boolean = false)
+// The "plain" servers have no plugins at all: the backends without the protocol behind the proxies
+// in e2e/proxy. They listen on 25567, so they can run next to a server with the protocol on 25565.
+data class TestServer(
+    val name: String,
+    val minecraftVersion: String,
+    val javaVersion: Int,
+    val via: Boolean = false,
+    val plain: Boolean = false,
+) {
+    val directory = minecraftVersion + (if (via) "-via" else "") + (if (plain) "-plain" else "")
+    val port = if (plain) 25567 else 25565
+}
 
 val servers = listOf(
     TestServer("1_8_8", "1.8.8", 8),
     TestServer("26_1_2", "26.1.2", 25),
     TestServer("26_3", "26.3", 25),
     TestServer("26_3_via", "26.3", 25, via = true),
+    TestServer("1_8_8_plain", "1.8.8", 8, plain = true),
+    TestServer("26_3_plain", "26.3", 25, plain = true),
 )
 
 val viaVersion = property("viaVersion")
@@ -55,13 +68,19 @@ val viaRewindVersion = property("viaRewindVersion")
 servers.forEach { server ->
     tasks.register<RunServer>("runServer_" + server.name) {
         group = "e2e"
-        description = "Runs a Paper ${server.minecraftVersion} server with ParkourProtocol and the e2e plugin" +
-            (if (server.via) ", ViaVersion, ViaBackwards and ViaRewind." else ".")
+        description = if (server.plain) {
+            "Runs a Paper ${server.minecraftVersion} server without plugins on port ${server.port}, a backend without the protocol."
+        } else {
+            "Runs a Paper ${server.minecraftVersion} server with ParkourProtocol and the e2e plugin" +
+                (if (server.via) ", ViaVersion, ViaBackwards and ViaRewind." else ".")
+        }
         minecraftVersion(server.minecraftVersion)
-        runDirectory = layout.projectDirectory.dir("run/" + server.minecraftVersion + if (server.via) "-via" else "")
+        runDirectory = layout.projectDirectory.dir("run/" + server.directory)
         javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(server.javaVersion) }
-        pluginJars(tasks.jar.flatMap { it.archiveFile })
-        pluginJars(protocolPlugin)
+        if (!server.plain) {
+            pluginJars(tasks.jar.flatMap { it.archiveFile })
+            pluginJars(protocolPlugin)
+        }
         if (server.via) {
             downloadPlugins {
                 url("https://github.com/ViaVersion/ViaVersion/releases/download/$viaVersion/ViaVersion-$viaVersion.jar")
@@ -76,7 +95,10 @@ servers.forEach { server ->
             // Dev clients are not authenticated. Written only once, so manual edits survive.
             val properties = dir.resolve("server.properties")
             if (!properties.exists()) {
-                properties.writeText("online-mode=false\nwhite-list=false\nspawn-protection=0\ngamemode=creative\n")
+                properties.writeText(
+                    "online-mode=false\nwhite-list=false\nspawn-protection=0\ngamemode=creative\n" +
+                        "server-port=${server.port}\nmotd=e2e ${server.directory}\n"
+                )
             }
             // 1.8.8 ignores the eula system property that run-paper sets.
             dir.resolve("eula.txt").writeText("eula=true\n")
