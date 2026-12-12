@@ -9,9 +9,9 @@ on:
         description: "Version to publish, without a leading v (e.g. 0.1.0)"
         required: true
 
-# The upload only needs the secrets, not write access to the repo.
+# Write access creates the GitHub Release and its tag.
 permissions:
-  contents: read
+  contents: write
 
 # Two releases at once would upload two deployments of overlapping versions.
 concurrency:
@@ -55,16 +55,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # Fails before the build if a secret is missing, instead of uploading an unsigned bundle.
+      # Fails before the build if a secret is missing, instead of uploading an unsigned bundle
+      # or stopping halfway between Central and Modrinth.
       - name: Check secrets
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: |
           missing=0
-          for name in CENTRAL_USERNAME CENTRAL_PASSWORD SIGNING_KEY SIGNING_PASSWORD; do
+          for name in CENTRAL_USERNAME CENTRAL_PASSWORD SIGNING_KEY SIGNING_PASSWORD MODRINTH_TOKEN; do
             if [ -z "${!name}" ]; then
               echo "Missing secret: $name" >&2
               missing=1
@@ -144,3 +146,88 @@ jobs:
 
           echo "Deployment $deployment was not validated within 10 minutes; check the Central Portal." >&2
           exit 1
+
+      # Server owners and Forge players download the jars from here: the Bukkit plugin is not on
+      # Maven Central, and Forge 1.8.9 has no jar-in-jar. A rerun replaces the files of an existing release.
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          files=(
+            "server-bukkit/build/libs/server-bukkit-$VERSION-plugin.jar"
+            "client-forge/build/libs/client-forge-$VERSION.jar"
+            "client-fabric/build/libs/client-fabric-$VERSION.jar"
+          )
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" \
+              --title "Parkour Protocol $VERSION" --generate-notes --prerelease
+          fi
+
+      # One Modrinth project holds all three jars as separate versions, each with its own loaders
+      # and Minecraft versions. A rerun skips versions that are already uploaded.
+      - name: Upload to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PROJECT_ID: MpXavMRx
+          # Fabric API, which the Fabric mod needs for its networking.
+          FABRIC_API_ID: P7dR8mSH
+        run: |
+          set -euo pipefail
+          api="https://api.modrinth.com/v2"
+          # Modrinth asks API clients to identify themselves.
+          ua="parkour-protocol-release ($GITHUB_REPOSITORY)"
+          release_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+          # 0.x releases are alphas; the README warns that the wire format may still change.
+          case "$VERSION" in 0.*) channel=alpha ;; *) channel=release ;; esac
+
+          existing=$(curl --fail-with-body -sS -A "$ua" -H "Authorization: $MODRINTH_TOKEN" \
+            "$api/project/$PROJECT_ID/version" | jq -r '.[].version_number')
+          game_versions=$(curl --fail-with-body -sS -A "$ua" "$api/tag/game_version")
+
+          # Release versions from the given one on, oldest first.
+          versions_from() {
+            jq -c --arg min "$1" '
+              def parts: split(".") | map(tonumber);
+              [.[] | select(.version_type == "release")
+                   | select((.version | parts) >= ($min | parts)) | .version] | reverse' <<<"$game_versions"
+          }
+
+          upload() {
+            local suffix="$1" title="$2" file="$3" loaders="$4" mc_versions="$5" dependencies="$6"
+            local number="$VERSION-$suffix"
+            if grep -qxF "$number" <<<"$existing"; then
+              echo "Modrinth version $number already exists, skipping"
+              return
+            fi
+            local data
+            data=$(jq -n \
+              --arg name "Parkour Protocol $VERSION ($title)" \
+              --arg number "$number" \
+              --arg changelog "See the [release notes]($release_url)." \
+              --arg channel "$channel" \
+              --arg project "$PROJECT_ID" \
+              --argjson loaders "$loaders" \
+              --argjson game_versions "$mc_versions" \
+              --argjson dependencies "$dependencies" \
+              '{name: $name, version_number: $number, changelog: $changelog, version_type: $channel,
+                project_id: $project, loaders: $loaders, game_versions: $game_versions,
+                dependencies: $dependencies, featured: false, file_parts: ["file"], primary_file: "file"}')
+            curl --fail-with-body -sS -A "$ua" -H "Authorization: $MODRINTH_TOKEN" \
+              --form-string "data=$data" \
+              --form "file=@$file" \
+              "$api/version" | jq -r '"Uploaded Modrinth version \(.version_number) (\(.id))"'
+          }
+
+          upload bukkit Bukkit "server-bukkit/build/libs/server-bukkit-$VERSION-plugin.jar" \
+            '["bukkit","spigot","paper"]' "$(versions_from 1.8.8)" '[]'
+          upload forge Forge "client-forge/build/libs/client-forge-$VERSION.jar" \
+            '["forge"]' '["1.8.9"]' '[]'
+          upload fabric Fabric "client-fabric/build/libs/client-fabric-$VERSION.jar" \
+            '["fabric"]' "$(versions_from 26.1)" \
+            "$(jq -nc --arg id "$FABRIC_API_ID" '[{project_id: $id, dependency_type: "required"}]')"

@@ -23,8 +23,16 @@ local and snapshot builds.
 2. Zips all modules into one bundle (`./gradlew centralBundle`) and uploads it to the
    [Central Portal](https://central.sonatype.com/publishing/deployments) as a single deployment.
 3. Waits until Central has validated the deployment, and fails if Central rejects it.
+4. Creates a GitHub Release for the tag, marked as a pre-release, with release notes generated from the commits.
+   It carries the files that people install by hand: the Bukkit plugin and the Forge and Fabric mods.
+5. Uploads the same three jars to the [Modrinth project](https://modrinth.com/project/MpXavMRx) as separate
+   versions (`<version>-bukkit`, `<version>-forge`, `<version>-fabric`), each with its loaders and Minecraft versions.
+   The Bukkit and Fabric versions list every Minecraft release Modrinth knows from 1.8.8 and 26.1 on at release time.
 
-The deployment is **not published automatically**. It waits in the Central Portal until someone clicks
+Rerunning a failed release is safe: the GitHub Release gets its files replaced, and Modrinth versions that
+already exist are skipped.
+
+The Central deployment is **not published automatically**. It waits in the Central Portal until someone clicks
 *Publish* there, or *Drop* to discard it. A version published on Maven Central can never be deleted or
 replaced, so check the deployment before publishing it.
 
@@ -38,6 +46,9 @@ The workflow reads these repository secrets:
 | `CENTRAL_PASSWORD` | Password of that user token                               |
 | `SIGNING_KEY`      | The project's ASCII-armored private GPG key               |
 | `SIGNING_PASSWORD` | The passphrase of that key                                |
+| `MODRINTH_TOKEN`   | A Modrinth personal access token that can create versions |
+
+The GitHub Release uses the workflow's own `GITHUB_TOKEN`, so it needs no secret.
 
 The key's public half is on `keyserver.ubuntu.com` and `keys.openpgp.org`, where Central checks the signatures.
 
