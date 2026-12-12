@@ -59,7 +59,7 @@ The workflow reads these repository secrets:
 | `CENTRAL_PASSWORD` | Password of that user token                               |
 | `SIGNING_KEY`      | The project's ASCII-armored private GPG key               |
 | `SIGNING_PASSWORD` | The passphrase of that key                                |
-| `MODRINTH_TOKEN`   | A Modrinth personal access token that can create versions |
+| `MODRINTH_TOKEN`   | A Modrinth personal access token with the Read projects, Read versions, Create versions and Write versions scopes |
 
 The GitHub Release uses the workflow's own `GITHUB_TOKEN`, so it needs no secret.
 

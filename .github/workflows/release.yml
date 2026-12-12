@@ -320,7 +320,7 @@ jobs:
           }
 
           upload() {
-            local suffix="$1" title="$2" file="$3" loaders="$4" mc_versions="$5" dependencies="$6"
+            local suffix="$1" title="$2" file="$3" loaders="$4" mc_versions="$5" dependencies="$6" environment="$7"
             local number="$VERSION-$suffix"
             if grep -qxF "$number" <<<"$existing"; then
               echo "Modrinth version $number already exists, skipping"
@@ -339,16 +339,33 @@ jobs:
               '{name: $name, version_number: $number, changelog: $changelog, version_type: $channel,
                 project_id: $project, loaders: $loaders, game_versions: $game_versions,
                 dependencies: $dependencies, featured: false, file_parts: ["file"], primary_file: "file"}')
-            curl --fail-with-body -sS -A "$ua" -H "Authorization: $MODRINTH_TOKEN" \
+            local created id
+            created=$(curl --fail-with-body -sS -A "$ua" -H "Authorization: $MODRINTH_TOKEN" \
               --form-string "data=$data" \
               --form "file=@$file" \
-              "$api/version" | jq -r '"Uploaded Modrinth version \(.version_number) (\(.id))"'
+              "$api/version") || { echo "Upload of $number failed: $created" >&2; exit 1; }
+            id=$(jq -r '.id' <<<"$created")
+            echo "Uploaded Modrinth version $number ($id)"
+
+            # The v2 API takes no environment, and Modrinth's web UI hides the field for plugin
+            # loaders, so set it through v3. Without it the project checklist keeps asking for one.
+            # The token needs the "Write versions" scope; without it Modrinth answers 401.
+            local response
+            response=$(curl --fail-with-body -sS -A "$ua" -X PATCH -H "Authorization: $MODRINTH_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "$(jq -nc --arg env "$environment" '{environment: $env}')" \
+              "https://api.modrinth.com/v3/version/$id") || {
+              echo "Cannot set the environment of $number: $response" >&2
+              echo "Check that MODRINTH_TOKEN has the Write versions scope." >&2
+              exit 1
+            }
+            echo "Set the environment of $number to $environment"
           }
 
           upload bukkit Bukkit "jars/server-bukkit-$VERSION-plugin.jar" \
-            '["bukkit","spigot","paper"]' "$(versions_from 1.8.8)" '[]'
+            '["bukkit","spigot","paper"]' "$(versions_from 1.8.8)" '[]' server_only
           upload forge Forge "jars/client-forge-$VERSION.jar" \
-            '["forge"]' '["1.8.9"]' '[]'
+            '["forge"]' '["1.8.9"]' '[]' client_only
           upload fabric Fabric "jars/client-fabric-$VERSION.jar" \
             '["fabric"]' "$(versions_from 26.1)" \
-            "$(jq -nc --arg id "$FABRIC_API_ID" '[{project_id: $id, dependency_type: "required"}]')"
+            "$(jq -nc --arg id "$FABRIC_API_ID" '[{project_id: $id, dependency_type: "required"}]')" client_only
