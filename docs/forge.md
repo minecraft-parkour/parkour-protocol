@@ -82,3 +82,23 @@ if (ParkourProtocolService.get().hasPermission(CommonPermissions.EXECUTE_MACROS)
   // ...
 }
 ```
+
+To find out when a session starts or ends, register a `ClientSessionListener`. Clear whatever you show from the
+server's packets, such as the current parkour or its landing blocks, when the session ends:
+
+```java
+ParkourProtocolService.get().registerSessionListener(new ClientSessionListener() {
+  @Override
+  public void onSessionEnd(ClientSession session) {
+    currentParkour = null;
+    landingBlocks.clear();
+  }
+});
+```
+
+Session listeners run on the client thread, like packet handlers.
+
+> [!NOTE]
+> Behind BungeeCord, a switch to a backend without the protocol does not end the session: a 1.8 client cannot tell
+> the switch apart from a respawn. The session ends when the player disconnects from the proxy, or is replaced once
+> they reach a backend with the protocol. See [Sessions](handshake.md#sessions).

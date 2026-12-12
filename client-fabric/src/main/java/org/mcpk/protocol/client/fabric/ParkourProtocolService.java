@@ -38,8 +38,15 @@ public final class ParkourProtocolService extends AbstractClientParkourProtocolS
 
   static void setup() {
     ClientPlayNetworking.registerGlobalReceiver(ParkourPacketPayload.TYPE, INSTANCE::handleReceive);
+    // May fire on the network thread: end the session on the client thread, after the packets
+    // that arrived before the disconnect, so session listeners run where packet handlers do.
     ClientPlayConnectionEvents.DISCONNECT.register(
-      (handler, client) -> INSTANCE.endSession());
+      (handler, client) -> client.execute(INSTANCE::endSession));
+    // A new play phase means a new server, also when a proxy switches backends through the
+    // configuration phase, which does not fire DISCONNECT. Without this, the old session would
+    // outlive the switch to a backend without the protocol.
+    ClientPlayConnectionEvents.INIT.register(
+      (handler, client) -> client.execute(INSTANCE::endSession));
   }
 
   @Override

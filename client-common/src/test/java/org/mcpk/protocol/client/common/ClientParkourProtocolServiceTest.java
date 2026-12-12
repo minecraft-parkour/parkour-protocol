@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -119,6 +120,119 @@ class ClientParkourProtocolServiceTest {
     assertNotSame(first, second);
     assertFalse(second.hasPermission(CUSTOM));
     assertEquals(CommonPermissions.DEFAULTS, second.getPermissions());
+  }
+
+  // --- Session listeners ---
+
+  @Test
+  void listenerIsToldAboutSessionStart() {
+    RecordingListener listener = new RecordingListener(this.service);
+    this.service.registerSessionListener(listener);
+
+    login();
+
+    assertEquals(Collections.singletonList("start"), listener.events);
+    assertSame(this.service.getSession(), listener.sessions.get(0));
+    assertTrue(listener.sessionSetDuringEvent.get(0));
+  }
+
+  @Test
+  void listenerIsToldAboutSessionEndOnDisconnect() {
+    RecordingListener listener = new RecordingListener(this.service);
+    this.service.registerSessionListener(listener);
+    login();
+    ClientSession session = this.service.getSession();
+
+    this.service.endSession();
+
+    assertEquals(Arrays.asList("start", "end"), listener.events);
+    assertSame(session, listener.sessions.get(1));
+    assertFalse(listener.sessionSetDuringEvent.get(1));
+  }
+
+  @Test
+  void listenerIsToldAboutSessionEndOnNewHandshake() {
+    RecordingListener listener = new RecordingListener(this.service);
+    this.service.registerSessionListener(listener);
+    login();
+
+    login();
+
+    assertEquals(Arrays.asList("start", "end", "start"), listener.events);
+    assertNotSame(listener.sessions.get(1), listener.sessions.get(2));
+  }
+
+  @Test
+  void listenerIsToldAboutSessionEndOnRejectedLogin() {
+    RecordingListener listener = new RecordingListener(this.service);
+    this.service.registerSessionListener(listener);
+    login();
+
+    this.service.handleIncoming(ServerLoginResultPacket.rejected(LoginRejectionReason.CLIENT_OUTDATED));
+
+    assertEquals(Arrays.asList("start", "end"), listener.events);
+  }
+
+  @Test
+  void loginWithoutHelloEndsReplacedSession() {
+    RecordingListener listener = new RecordingListener(this.service);
+    this.service.registerSessionListener(listener);
+    login();
+    ClientSession first = this.service.getSession();
+
+    this.service.handleIncoming(ServerLoginResultPacket.accepted());
+
+    assertEquals(Arrays.asList("start", "end", "start"), listener.events);
+    assertSame(first, listener.sessions.get(1));
+  }
+
+  @Test
+  void sessionEndsOnlyOnce() {
+    RecordingListener listener = new RecordingListener(this.service);
+    this.service.registerSessionListener(listener);
+    login();
+
+    this.service.endSession();
+    this.service.endSession();
+    this.service.handleIncoming(new ServerHelloPacket(ParkourProtocol.VERSION));
+
+    assertEquals(Arrays.asList("start", "end"), listener.events);
+  }
+
+  @Test
+  void noEndWithoutSession() {
+    RecordingListener listener = new RecordingListener(this.service);
+    this.service.registerSessionListener(listener);
+
+    this.service.endSession();
+    this.service.handleIncoming(ServerLoginResultPacket.rejected(LoginRejectionReason.SERVER_OUTDATED));
+
+    assertTrue(listener.events.isEmpty());
+  }
+
+  @Test
+  void failingListenerDoesNotStopOthers() {
+    this.service.failOnError = false;
+    this.service.registerSessionListener(new ClientSessionListener() {
+      @Override
+      public void onSessionStart(ClientSession session) {
+        throw new IllegalStateException("boom");
+      }
+
+      @Override
+      public void onSessionEnd(ClientSession session) {
+        throw new IllegalStateException("boom");
+      }
+    });
+    RecordingListener second = new RecordingListener(this.service);
+    this.service.registerSessionListener(second);
+
+    login();
+    this.service.endSession();
+
+    assertEquals(Arrays.asList("start", "end"), second.events);
+    assertEquals(2, this.service.errors.size());
+    assertNull(this.service.getSession());
   }
 
   // --- Packets outside a session ---
@@ -275,6 +389,34 @@ class ClientParkourProtocolServiceTest {
     assertEquals(1, this.handled.size());
     assertEquals(1, second.size());
     assertEquals(1, this.service.errors.size());
+  }
+
+  private static final class RecordingListener implements ClientSessionListener {
+
+    final List<String> events = new ArrayList<>();
+    final List<ClientSession> sessions = new ArrayList<>();
+    final List<Boolean> sessionSetDuringEvent = new ArrayList<>();
+    private final TestService service;
+
+    RecordingListener(TestService service) {
+      this.service = service;
+    }
+
+    @Override
+    public void onSessionStart(ClientSession session) {
+      this.record("start", session);
+    }
+
+    @Override
+    public void onSessionEnd(ClientSession session) {
+      this.record("end", session);
+    }
+
+    private void record(String event, ClientSession session) {
+      this.events.add(event);
+      this.sessions.add(session);
+      this.sessionSetDuringEvent.add(this.service.getSession() == session);
+    }
   }
 
   private static final class TestService extends AbstractClientParkourProtocolService {

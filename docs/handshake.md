@@ -24,5 +24,12 @@ so nothing carries over between servers.
 
 All other server packets are only valid within a session and are dropped by the client otherwise.
 A session ends when the client disconnects or the server starts a new handshake.
+Clients that can tell when a proxy switches them to another backend also end the session then,
+so it does not outlive the switch to a backend without the protocol:
+
+- **Fabric (26.1+):** proxies switch backends through the configuration phase, and the session ends when the next play phase begins.
+- **Forge (1.8.9):** BungeeCord switches 1.8 clients with a plain `Respawn`, which the client cannot tell apart from a death or a portal.
+  After a switch to a backend without the protocol, the client therefore keeps its session, including its permissions,
+  until it disconnects from the proxy or a backend with the protocol starts a new handshake.
 
 Permissions belong to the session: the server discards them when the player quits or logs in again, and the client when the session ends.
