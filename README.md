@@ -1,5 +1,8 @@
 # Parkour Protocol
 
+[![Modrinth](https://img.shields.io/modrinth/v/MpXavMRx?logo=modrinth&label=Modrinth)](https://modrinth.com/project/MpXavMRx)
+[![Maven Central](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo1.maven.org%2Fmaven2%2Forg%2Fmcpk%2Fprotocol%2Fcore%2Fmaven-metadata.xml&label=Maven%20Central&logo=apachemaven)](https://central.sonatype.com/namespace/org.mcpk.protocol)
+
 The standardized protocol for Minecraft parkour servers and client mods.
 
 ## Philosophy
