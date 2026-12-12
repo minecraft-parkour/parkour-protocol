@@ -153,13 +153,13 @@ and the check proves nothing.
 
 ### Sessions
 
-- [ ] Forge 1.8.9 against `runServer_1_8_8`, then disconnect: the log shows `[session] ... ended`,
+- [x] Forge 1.8.9 against `runServer_1_8_8`, then disconnect: the log shows `[session] ... ended`,
       `current session: none, EXECUTE_MACROS: false`, on the client thread
-- [ ] Fabric 26.1.2 against `runServer_26_1_2`, then disconnect: the session ends, as above
-- [ ] Fabric 26.1.2: rejoin the same server: the old session ended, a new one started, and the scenario passes again
-- [ ] Fabric 26.3 behind Velocity: on `/server plain` the session ends, and `/e2e` prints
+- [x] Fabric 26.1.2 against `runServer_26_1_2`, then disconnect: the session ends, as above
+- [x] Fabric 26.1.2: rejoin the same server: the old session ended, a new one started, and the scenario passes again
+- [x] Fabric 26.3 behind Velocity: on `/server plain` the session ends, and `/e2e` prints
       `session: none, EXECUTE_MACROS: false`. Back on `/server protocol`, a new session starts and the scenario passes
-- [ ] Forge 1.8.9 behind BungeeCord: on `/server plain` the session stays (`/e2e`: `session: active`), the
+- [x] Forge 1.8.9 behind BungeeCord: on `/server plain` the session stays (`/e2e`: `session: active`), the
       documented limit. Back on `/server protocol`, the old session ends and a new one replaces it.
       Disconnecting while on `plain` ends the session
 
