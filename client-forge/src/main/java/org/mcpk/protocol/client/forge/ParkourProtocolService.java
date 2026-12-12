@@ -89,6 +89,8 @@ public final class ParkourProtocolService extends AbstractClientParkourProtocolS
 
   @SubscribeEvent
   public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
-    this.endSession();
+    // Fired on the network thread: end the session on the client thread, after the packets
+    // that arrived before the disconnect, so session listeners run where packet handlers do.
+    Minecraft.getMinecraft().addScheduledTask(this::endSession);
   }
 }

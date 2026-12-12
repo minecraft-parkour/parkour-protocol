@@ -16,6 +16,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 public abstract class AbstractClientParkourProtocolService extends AbstractParkourProtocolService {
 
@@ -23,8 +26,10 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   private final Map<Class<? extends ClientboundPacket>, Set<PacketHandler<? extends ClientboundPacket>>> handlers =
     new ConcurrentHashMap<>();
 
-  private volatile @Nullable ClientSession session;
+  private final List<ClientSessionListener> sessionListeners = new CopyOnWriteArrayList<>();
 
+  // Atomic, so that a session ends exactly once even if the platform ends it from another thread.
+  private final AtomicReference<@Nullable ClientSession> session = new AtomicReference<>();
 
   /// Registers a handler for the given packet type.
   /// Multiple handlers can be registered for the same packet type, and all will be invoked upon receipt.
@@ -38,15 +43,24 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
     handlers.computeIfAbsent(packetClass, k -> ConcurrentHashMap.newKeySet()).add(handler);
   }
 
+  /// Registers a listener that is told when a session starts or ends, in registration order.
+  /// A listener registered during a session is not told about that session's start: check
+  /// [#getSession()] for it.
+  ///
+  /// @param listener the listener to register
+  public void registerSessionListener(ClientSessionListener listener) {
+    this.sessionListeners.add(listener);
+  }
+
   /// @return the current session, or `null` if the server has not started one
   public @Nullable ClientSession getSession() {
-    return this.session;
+    return this.session.get();
   }
 
   /// @return whether the permission is held in the current session, either by default or because
   ///         the server granted it; always `false` without a session
   public boolean hasPermission(String permission) {
-    ClientSession current = this.session;
+    ClientSession current = this.session.get();
     return current != null && current.hasPermission(permission);
   }
 
@@ -64,7 +78,10 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
   /// [ServerHelloPacket] once the client registered the plugin channel, which platforms do by
   /// registering a receiver for it.
   protected void endSession() {
-    this.session = null;
+    ClientSession ended = this.session.getAndSet(null);
+    if (ended != null) {
+      this.notifySessionListeners(listener -> listener.onSessionEnd(ended), "end");
+    }
   }
 
   /// Called after the server completed the handshake and a new session started, on the thread
@@ -111,8 +128,12 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
         return;
       }
       ClientSession started = new ClientSession();
-      this.session = started;
+      ClientSession replaced = this.session.getAndSet(started);
+      if (replaced != null) {
+        this.notifySessionListeners(listener -> listener.onSessionEnd(replaced), "end");
+      }
       this.onSessionStart(started);
+      this.notifySessionListeners(listener -> listener.onSessionStart(started), "start");
       return;
     }
 
@@ -121,7 +142,7 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
       return;
     }
 
-    ClientSession current = this.session;
+    ClientSession current = this.session.get();
     if (current == null) {
       this.logger().warn("Dropping " + packet.getClass().getSimpleName() + " received outside of a session");
       return;
@@ -142,6 +163,16 @@ public abstract class AbstractClientParkourProtocolService extends AbstractParko
       } catch (Exception e) {
         this.logger().error(
           "Failed to handle parkour protocol packet " + packet.getClass().getSimpleName(), e);
+      }
+    }
+  }
+
+  private void notifySessionListeners(Consumer<ClientSessionListener> event, String name) {
+    for (ClientSessionListener listener : this.sessionListeners) {
+      try {
+        event.accept(listener);
+      } catch (Exception e) {
+        this.logger().error("Failed to notify parkour protocol session listener of session " + name, e);
       }
     }
   }
